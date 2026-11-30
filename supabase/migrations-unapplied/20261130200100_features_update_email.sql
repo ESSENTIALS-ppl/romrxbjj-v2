@@ -31,6 +31,8 @@ as $$
     and not ops.is_excluded_from_metrics(u.id)
     and left(u.id::text, 8) not in ('7c71e421', '076ce453', 'ebfe4f3d')
     and u.id <> 'e60cdb1c-c0e2-4e0d-809e-adcafe6facfd'::uuid  -- smoke-test account, no test flag on the row (Grant 4:19 PM ET)
+    -- the four Sep 21 bulk-import rows, not real users (Jim 5:07 PM ET via Grant)
+    and u.id not in ('48a9640d-bb65-4043-9001-291c5bcf728f'::uuid, 'd637d856-98ec-428a-a167-08bcdabfcf48'::uuid, '79c4cf6a-d09e-4803-8c8f-694859f8e27d'::uuid, '569ac141-cd8a-4bb8-a422-5aa148439928'::uuid)
     and not exists (select 1 from public.account_deletion_requests r
                     where r.user_id = u.id and r.status in ('requested', 'in_progress'))
     and not exists (select 1 from public.client_feedback f

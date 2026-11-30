@@ -43,6 +43,10 @@ const rows = [
   ['076ce453', 'user@example.com', {}, false, null],
   ['ebfe4f3d', 'user@example.com', {}, false, null],
   ['e60cdb1c-c0e2-4e0d-809e-adcafe6facfd', 'user@example.com', {}, false, null], // smoke-test account excluded by full id
+  ['48a9640d-bb65-4043-9001-291c5bcf728f', 'user@example.com', {}, false, null], // Sep 21 bulk-import row excluded by full id
+  ['d637d856-98ec-428a-a167-08bcdabfcf48', 'user@example.com', {}, false, null], // Sep 21 bulk-import row excluded by full id
+  ['79c4cf6a-d09e-4803-8c8f-694859f8e27d', 'user@example.com', {}, false, null], // Sep 21 bulk-import row excluded by full id
+  ['569ac141-cd8a-4bb8-a422-5aa148439928', 'user@example.com', {}, false, null], // Sep 21 bulk-import row excluded by full id
   ['aaaaaaa9', 'user@example.com', {}, false, 'adr'],            // deletion request (new log)
   ['aaaaaab1', 'user@example.com', {}, false, 'fb'],             // deletion request (feedback)
   ['aaaaaab2', 'user@example.com', {}, false, 'authdel'],     // auth deleted_at

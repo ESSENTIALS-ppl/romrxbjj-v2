@@ -15,8 +15,15 @@ export const MAX_RECIPIENTS = 100;
 export const SEND_GAP_MS = 600; // stay under Resend's default 2 requests per second
 /** Known test or fixture accounts, matched by id prefix (also excluded by the SQL filter). */
 export const TEST_ID_PREFIXES = ["7c71e421", "076ce453", "ebfe4f3d"] as const;
-/** Smoke-test accounts with no test flag on the row, excluded by full id (Grant 4:19 PM ET). Also in the SQL filter. */
-export const EXCLUDED_USER_IDS = ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd"] as const;
+/** Accounts with no test flag on the row, excluded by full id; also in the SQL filter. First: smoke-test account (Grant 4:19 PM ET).
+ *  Then: the four Sep 21 bulk-import rows, not real users (Jim 5:07 PM ET via Grant). */
+export const EXCLUDED_USER_IDS = [
+  "e60cdb1c-c0e2-4e0d-809e-adcafe6facfd",
+  "48a9640d-bb65-4043-9001-291c5bcf728f",
+  "d637d856-98ec-428a-a167-08bcdabfcf48",
+  "79c4cf6a-d09e-4803-8c8f-694859f8e27d",
+  "569ac141-cd8a-4bb8-a422-5aa148439928",
+] as const;
 
 export interface Recipient { user_id: string; email: string | null; full_name: string | null; marketing_opt_out: boolean | null; updates_opt_out: boolean | null;
   /** U1 legacy free, U2 Base with a card, U3 never unlocked Base (SQL); anything else is skipped (no_variant). */

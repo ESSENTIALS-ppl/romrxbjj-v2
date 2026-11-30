@@ -123,7 +123,7 @@ Deno.test("first name: from full_name, else 'there' (never the address)", async 
 });
 
 Deno.test("Grant 4:19 PM ET: the unflagged smoke-test account is skipped by full id (and only that id)", async () => {
-  assertEquals([...EXCLUDED_USER_IDS], ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd"]);
+  assertEquals([...EXCLUDED_USER_IDS][0], "e60cdb1c-c0e2-4e0d-809e-adcafe6facfd");
   const smoke = { ...rec(1), user_id: "e60cdb1c-c0e2-4e0d-809e-adcafe6facfd" };
   const upper = { ...rec(2), user_id: "E60CDB1C-C0E2-4E0D-809E-ADCAFE6FACFD" };
   const near = { ...rec(3), user_id: "e60cdb1c-0000-4000-8000-000000000000" };
@@ -132,4 +132,15 @@ Deno.test("Grant 4:19 PM ET: the unflagged smoke-test account is skipped by full
   assertEquals(r.skipped, { test_account: 2 });
   assertEquals(r.results, { sent: 1, already: 0, failed: 0 });
   assertEquals(sent.length, 1);
+});
+
+Deno.test("Jim 5:07 PM ET: the four Sep 21 bulk-import rows are skipped by full id; same-prefix ids still send", async () => {
+  const BULK = ["48a9640d-bb65-4043-9001-291c5bcf728f", "d637d856-98ec-428a-a167-08bcdabfcf48", "79c4cf6a-d09e-4803-8c8f-694859f8e27d", "569ac141-cd8a-4bb8-a422-5aa148439928"];
+  assertEquals([...EXCLUDED_USER_IDS], ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd", ...BULK]);
+  const list = [...BULK.map((id, i) => ({ ...rec(10 + i), user_id: id })), ...BULK.map((id, i) => ({ ...rec(20 + i), user_id: `${id.slice(0, 8)}-0000-4000-8000-000000000000` }))];
+  const { d, sent } = deps(list);
+  const r = await (await handle(post({ send: SEND_CONFIRM }), d)).json();
+  assertEquals(r.skipped, { test_account: 4 });
+  assertEquals(r.results, { sent: 4, already: 0, failed: 0 });
+  assertEquals(sent.length, 4);
 });
