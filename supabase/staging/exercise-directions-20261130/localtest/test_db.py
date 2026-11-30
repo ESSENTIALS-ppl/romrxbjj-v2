@@ -5,7 +5,7 @@ MIG = f'{SRV}/supabase/unapplied/20261130230000_base_exercise_directions.sql'
 REV = f'{SRV}/supabase/unapplied/20261130230000_base_exercise_directions.revert.sql'
 BK = json.load(open(f'{SRV}/supabase/backups/exercise-directions-20261130/exercises-149-rows-20261130.json'))
 VIEW = open('../staging/rombot_context-live-viewdef-20261130.sql').read()
-ST = json.load(open(f'{SRV}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v4.json'))
+ST = json.load(open(f'{SRV}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v5.json'))
 PS = ['psql', '-h', '/tmp', '-p', '54399', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q']
 def sql(q, db='romrx_test', ok=True, role=None):
   if role: q = f'set role {role}; ' + q
@@ -42,6 +42,8 @@ check('local copy: rombot_context viewdef md5 = live 5d1e0481', sql(VMD5) == '5d
 full_before = sql(FULL)
 byname = {}
 for r in BK['rows']: byname.setdefault(r['name'], []).append(r['id'])
+LOWBACK_KEYS = {'lumbar_flex', 'lumbar_ext'}
+REMOVED = {o['exercise_id'] for o in ST['rows'] if o.get('removed_from_base')}
 def full(p): return [r['id'] for r in BK['rows'] if r['id'].startswith(p)][0]
 MOVES = [full(x) for x in ['3619e4fa', '95482802', '52c4c698', '7aaaa144', '044c7c8f', '8c7c4582', 'f6fd28fb']] + [i for i in byname['SCM (Sternocleidomastoid) Stretch'] if any(o['exercise_id'] == i and o['text_override'] for o in ST['rows'])][:1] + [full('cff4700b'), full('6935f410')]
 UB, UJ, AB, AJ = '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a2'
@@ -88,6 +90,8 @@ for p in a[UB]['protocol']:
   if got != want: ok = False; det.append(m[:8])
 check('Base user: ROMBot protocol = Base override text, shared text where no override', ok, ','.join(det) or f'{len(a[UB]["protocol"])} moves')
 fb = [p for p in a[UB]['protocol'] if MOVES[p['rank'] - 1] == full('cff4700b')][0]
+rem = [p['exercise'] for p in a[UB]['protocol'] if MOVES[p['rank'] - 1] in REMOVED]
+check('Base ROMBot: no low back move in the Base protocol list (Jim #3); BJJ still lists them', not rem and sum(MOVES[p['rank'] - 1] in REMOVED for p in a[UJ]['protocol']) == sum(m in REMOVED for m in MOVES) > 0, f'base leftovers {rem}')
 check('fallback row cff4700b (no Base override) keeps shared text', fb['cue'] == [r for r in BK['rows'] if r['id'] == full('cff4700b')][0]['coaching_cue'])
 check('rombot_context keeps security_invoker=true', sql("select array_to_string(reloptions, ',') from pg_class where oid='public.rombot_context'::regclass") == 'security_invoker=true')
 check('exercises_base is security_invoker', sql("select array_to_string(reloptions, ',') from pg_class where oid='public.exercises_base'::regclass") == 'security_invoker=true')
@@ -113,12 +117,15 @@ wb, _, dupb = winners(lib_before); wa, ties, dupa = winners(lib_after)
 LIVE_LIB = {r['id'] for r in json.load(open('../rows-annotated.json')) if r['lib']}  # the 76 the live app shows (audit read)
 tie_note = [k for k in wb if wb[k] not in LIVE_LIB]
 wb = {k: (v if v in LIVE_LIB else [r['id'] for r in lib_before if (r['name'].strip().lower(), r['exercise_type']) == k[1:] and r['id'] in LIVE_LIB and r['joint_key'] in ALIASES[k[0]]][0]) for k, v in wb.items()}
-swaps = [k for k in wb if wa.get(k) != wb[k]]
-check('Base library rows: 149 before, 104 after (45 retired)', len(lib_before) == 149 and len(lib_after) == 104, f'{len(lib_before)} -> {len(lib_after)}')
-check('twin-swap simulation: 0 swaps, same 76 shown ids', not swaps and len(wb) == 76 and set(wa.values()) == set(wb.values()), f'{len(wb)} shown before, {len(wa)} after, swaps {len(swaps)}; {len(tie_note)} exact ties today resolved by row order')
+swaps = [k for k in wb if k[0] not in LOWBACK_KEYS and wa.get(k) != wb[k]]
+gone = [k for k in wb if k not in wa]
+check('Base library rows: 149 before, 96 after (45 retired twins + 8 low back rows removed; Jim #3)', len(lib_before) == 149 and len(lib_after) == 96, f'{len(lib_before)} -> {len(lib_after)}')
+check('twin-swap simulation: 0 swaps; 76 shown before, 68 after = the 76 minus exactly the 8 low back moves', not swaps and len(wb) == 76 and len(wa) == 68 and set(wa.values()) <= set(wb.values()) and len(gone) == 8 and all(k[0] in LOWBACK_KEYS for k in gone) and not any(k[0] in LOWBACK_KEYS for k in wa), f'{len(wb)} shown before, {len(wa)} after, swaps {len(swaps)}, gone {sorted(k[1] for k in gone)}; {len(tie_note)} exact ties today resolved by row order')
+check('Supine Knee-to-Chest Stretch (hip move) is kept in the Base library', any(k[1] == 'supine knee-to-chest stretch' for k in wa))
+check('exercises_base has no low back row at all (14 removed rows not readable by id either)', sql("select count(*) from exercises_base where joint_key in ('lumbar_flex','lumbar_flexion','lumbar_ext','lumbar_extension')") == '0' and sql('select count(*) from exercises_base where id in (%s)' % ','.join(f"'{i}'" for i in REMOVED)) == '0' and len(REMOVED) == 14)
 check('no duplicate name+type left in any Base joint group (no tie-break needed)', dupa == 0 and ties == 0, f'duplicates before {dupb}, after {dupa}')
-lib_ids = set(wb.values())
-check('the 76 shown library ids all have a Base text override', all(ov.get(i, {}).get('text_override') for i in lib_ids))
+lib_ids = set(wa.values())
+check('the 68 shown library ids all have a Base text override', all(ov.get(i, {}).get('text_override') for i in lib_ids))
 saved_by_id = json.loads(sql("select coalesce(json_agg(id),'[]') from exercises_base where id in (%s)" % ','.join(f"'{o['exercise_id']}'" for o in ST['rows'] if o['shown_in_base_today'] and not o['in_base_library'])))
 check('the 4 saved-protocol rows retired from the library still load by id with Base text', len(saved_by_id) == 4)
 picks_after = {'base': picks(PB), 'bjj': picks(PJ)}
@@ -126,12 +133,16 @@ check('protocol save, BJJ assessment: same picks before and after', picks_before
 bad = [p['id'][:8] for p in picks_after['base'] if not ov.get(p['id'], {}).get('text_override') or not ov[p['id']]['in_base_library']]
 check('protocol save, Base assessment: every pick is a Base library row with Base text', not bad, f"{len(picks_after['base'])} picks, bad {bad}")
 nm = {r['id']: r['name'] for r in BK['rows']}
-chg = [(x['id'][:8], y['id'][:8], nm[x['id']]) for x, y in zip(sorted(picks_before['base'], key=lambda p: (p['k'], nm[p['id']])), sorted(picks_after['base'], key=lambda p: (p['k'], nm[p['id']]))) if x['id'] != y['id']]
-check('protocol save, Base assessment: only same-name twin ids can differ (no movement change)', len(picks_before['base']) == len(picks_after['base']) and all(nm[a_] == nm[b_] for a_, b_ in [(x['id'], y['id']) for x, y in zip(sorted(picks_before['base'], key=lambda p: (p['k'], nm[p['id']])), sorted(picks_after['base'], key=lambda p: (p['k'], nm[p['id']])))]), f'id changes {chg}')
+
+pbk = [p for p in picks_before['base'] if p['k'] not in LOWBACK_KEYS]
+check('protocol save, Base assessment: never picks a low back move (Jim #3)', not any(p['id'] in REMOVED or p['k'] in LOWBACK_KEYS for p in picks_after['base']), f"before had {len(picks_before['base']) - len(pbk)} low back picks (test stub ranks low back; live never does)")
+chk_pairs = list(zip(sorted(pbk, key=lambda p: (p['k'], nm[p['id']])), sorted(picks_after['base'], key=lambda p: (p['k'], nm[p['id']]))))
+chg = [(x['id'][:8], y['id'][:8], nm[x['id']]) for x, y in chk_pairs if x['id'] != y['id']]
+check('protocol save, Base assessment: only same-name twin ids can differ (no movement change)', len(pbk) == len(picks_after['base']) and all(nm[a_] == nm[b_] for a_, b_ in [(x['id'], y['id']) for x, y in chk_pairs]), f'id changes {chg}')
 old_bad = [p['id'][:8] for p in picks_before['base'] if not ov.get(p['id'], {}).get('text_override')]
 check('why change 4 is needed: the old function on a Base assessment picks tied twins that have no Base text', len(old_bad) > 0, f'old picks without Base text: {old_bad}')
 # ---- RLS / grants
-check('anon can read exercises_base', sql('select count(*) from exercises_base', role='anon') == '149')
+check('anon can read exercises_base (149 minus 14 removed)', sql('select count(*) from exercises_base', role='anon') == '135')
 check('anon can read exercise_base_copy', sql('select count(*) from exercise_base_copy', role='anon') == str(len(ST['rows'])))
 rc1, e1 = sql(f"insert into exercise_base_copy (exercise_id,text_override,review_status) values ('{full('cff4700b')}',false,'PROPOSED')", ok=False, role='authenticated')
 check('authenticated cannot write exercise_base_copy', rc1 != 0, e1[:80])

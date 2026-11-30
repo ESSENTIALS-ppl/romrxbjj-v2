@@ -2,7 +2,7 @@
 import json, hashlib, sys, os
 ID = '20261130230000_base_exercise_directions'
 OUT = sys.argv[1]  # server repo root
-st = json.load(open('staging/base-directions-staging-20261130-v4.json'))
+st = json.load(open('staging/base-directions-staging-20261130-v5.json'))
 viewdef = open('staging/rombot_context-live-viewdef-20261130.sql').read()
 VIEW_MD5 = hashlib.md5(viewdef.encode()).hexdigest()
 fndef = open('staging/persist_protocols_for_assessment-live-20261130.sql').read()
@@ -24,7 +24,7 @@ def q(s):
 def b(x): return 'true' if x else 'false'
 vals = []
 for r in st['rows']:
-  vals.append(f"  ('{r['exercise_id']}', {b(r['text_override'])}, {q(r['coaching_cue'])}, {r['sets'] if r['sets'] is not None else 'null'}, {q(r['reps'])}, {b(r['in_base_library'])}, '{r['review_status']}', {q(r['review_note'])})")
+  vals.append(f"  ('{r['exercise_id']}', {b(r['text_override'])}, {q(r['coaching_cue'])}, {r['sets'] if r['sets'] is not None else 'null'}, {q(r['reps'])}, {b(r['in_base_library'])}, {b(r['removed_from_base'])}, '{r['review_status']}', {q(r['review_note'])})")
 old_protocol = """    ( SELECT jsonb_agg(jsonb_build_object('joint', p.joint_key, 'rank', p.priority_rank, 'exercise',
                 CASE
                     WHEN a.is_base THEN regexp_replace(e.name, '\\s*[\\u2014\\u2013]\\s*'::text, ', '::text, 'g'::text)
@@ -70,7 +70,9 @@ new_protocol = """    ( SELECT jsonb_agg(jsonb_build_object('joint', p.joint_key
            FROM protocols p
              JOIN exercises e ON e.id = p.exercise_id
              LEFT JOIN exercise_base_copy bc ON bc.exercise_id = e.id AND bc.text_override AND a.is_base
-          WHERE p.user_id = u.id AND p.assessment_id = a.id) AS protocol,"""
+          WHERE p.user_id = u.id AND p.assessment_id = a.id AND NOT (a.is_base AND (EXISTS ( SELECT 1
+                   FROM exercise_base_copy rb
+                  WHERE rb.exercise_id = p.exercise_id AND rb.removed_from_base)))) AS protocol,"""
 newview = viewdef.replace(old_protocol, new_protocol)
 assert newview != viewdef
 c = st['counts']
@@ -88,8 +90,11 @@ mig = f"""-- UNAPPLIED. {ID} (Grant 5:09 PM ET + Jim 5:11 PM ET, Nov 30 2026). L
 --      assessments (BJJ) keep exactly the shared exercises text. Every other column is unchanged.
 --   4) public.persist_protocols_for_assessment: for Base assessments only, rows retired from the Base library are not
 --      candidates (today 6 twin pairs tie on richness and the pick depends on row order). Sport assessments unchanged.
+--   5) Jim #3 (Nov 30 2026 5:13 PM CT): the 8 low back moves ({c['removed_from_base']} rows with their twins) are removed from Base:
+--      exercise_base_copy.removed_from_base = true (no Base text, out of the Base library), left out of exercises_base, left out
+--      of the Base ROMBot protocol list in rombot_context, never picked for a Base protocol. The shared rows stay (BJJ/BB).
 -- Not touched: public.exercises rows, existing protocols rows, the BJJ app.
--- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v4.json (same rows).
+-- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v5.json (same rows).
 
 do $guard$
 declare t text; s text; v text;
@@ -117,11 +122,13 @@ create table public.exercise_base_copy (
   sets smallint,
   reps text,
   in_base_library boolean not null default true,
+  removed_from_base boolean not null default false,
   review_status text not null check (review_status in ('PROPOSED', 'PENDING-QUINN', 'APPROVED')),
   review_note text,
-  source text not null default 'base-directions-staging-20261130-v4',
+  source text not null default 'base-directions-staging-20261130-v5',
   updated_at timestamptz not null default now(),
-  check (text_override or (coaching_cue is null and sets is null and reps is null))
+  check (text_override or (coaching_cue is null and sets is null and reps is null)),
+  check (not removed_from_base or (not text_override and not in_base_library))
 );
 comment on table public.exercise_base_copy is 'ROMRx Base directions (Nov 30 2026). Base app + Base ROMBot read it through exercises_base / rombot_context. BJJ reads exercises unchanged.';
 alter table public.exercise_base_copy enable row level security;
@@ -129,7 +136,7 @@ create policy "exercise_base_copy: public read" on public.exercise_base_copy for
 revoke insert, update, delete, truncate on public.exercise_base_copy from anon, authenticated;
 grant select on public.exercise_base_copy to anon, authenticated;
 
-insert into public.exercise_base_copy (exercise_id, text_override, coaching_cue, sets, reps, in_base_library, review_status, review_note) values
+insert into public.exercise_base_copy (exercise_id, text_override, coaching_cue, sets, reps, in_base_library, removed_from_base, review_status, review_note) values
 {(','+chr(10)).join(vals)};
 
 create view public.exercises_base with (security_invoker = true) as
@@ -142,8 +149,9 @@ select e.id, e.joint_key, e.exercise_type, e.name,
   coalesce(bc.text_override, false) as base_override,
   bc.review_status
 from public.exercises e
-left join public.exercise_base_copy bc on bc.exercise_id = e.id;
-comment on view public.exercises_base is 'Base display text: exercises with exercise_base_copy applied (Nov 30 2026). Read-only.';
+left join public.exercise_base_copy bc on bc.exercise_id = e.id
+where bc.removed_from_base is not true;  -- Jim #3 (Nov 30 2026 5:13 PM CT): the low back moves are not in Base at all
+comment on view public.exercises_base is 'Base display text: exercises with exercise_base_copy applied, Base-removed rows left out (Nov 30 2026). Read-only.';
 revoke insert, update, delete, truncate on public.exercises_base from anon, authenticated;
 grant select on public.exercises_base to anon, authenticated;
 
@@ -153,12 +161,15 @@ create or replace view public.rombot_context with (security_invoker = true) as
 {newfn.rstrip().rstrip(';')};
 
 do $check$
-declare n int; r int; p int;
+declare n int; r int; p int; x int;
 begin
-  select count(*), count(*) filter (where not in_base_library), count(*) filter (where review_note is not null)
-    into n, r, p from public.exercise_base_copy;
-  if n <> {c['rows']} or r <> {c['retired_from_base']} or p <> {c['quinn_fixed']} then
-    raise exception 'exercise_base_copy counts % % %', n, r, p;
+  select count(*), count(*) filter (where not in_base_library), count(*) filter (where review_note is not null), count(*) filter (where removed_from_base)
+    into n, r, p, x from public.exercise_base_copy;
+  if n <> {c['rows']} or r <> {c['retired_from_base']} or p <> {c['quinn_fixed']} or x <> {c['removed_from_base']} then
+    raise exception 'exercise_base_copy counts % % % %', n, r, p, x;
+  end if;
+  if exists (select 1 from public.exercises_base where joint_key in ('lumbar_flex','lumbar_flexion','lumbar_ext','lumbar_extension')) then
+    raise exception 'a low back move is still in exercises_base';
   end if;
   if (select count(*) from public.exercise_base_copy where text_override) <> {c['text_override']} then
     raise exception 'override count';
@@ -167,6 +178,8 @@ end $check$;
 """
 rev = f"""-- Revert for {ID}.sql. Restores rombot_context to the live definition read Nov 30 2026 (md5 {VIEW_MD5}),
 -- drops the Base view and the Base copy table. public.exercises was never changed, so nothing to restore there.
+-- v5 (Jim #3, Nov 30 2026 5:13 PM CT): dropping exercise_base_copy also drops the removed_from_base marks, so the 8 low back
+-- moves are back to their pre-migration state (shared text, in the library read) after this revert. Nothing else to undo.
 create or replace view public.rombot_context with (security_invoker = true) as
 {viewdef.rstrip().rstrip(';')};
 
@@ -190,7 +203,7 @@ os.makedirs(f'{OUT}/supabase/staging/exercise-directions-20261130', exist_ok=Tru
 os.makedirs(f'{OUT}/supabase/backups/exercise-directions-20261130', exist_ok=True)
 open(f'{OUT}/supabase/unapplied/{ID}.sql', 'w').write(mig)
 open(f'{OUT}/supabase/unapplied/{ID}.revert.sql', 'w').write(rev)
-open(f'{OUT}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v4.json', 'w').write(open('staging/base-directions-staging-20261130-v4.json').read())
+open(f'{OUT}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v5.json', 'w').write(open('staging/base-directions-staging-20261130-v5.json').read())
 # full backup of current rows (all 12 columns) + the live rombot_context view
 rows = {r['id']: r for r in json.load(open('rows-annotated.json'))}
 extra = {x['id']: x for x in json.load(open('extra-cols.json'))}

@@ -225,7 +225,7 @@
    },
    {
     "k": "hip_er",
-    "id": "d3449ac7-5432-4706-9c1d-f4df7bba6583"
+    "id": "dd570c78-4804-4ee5-adba-0b70a85bf75b"
    },
    {
     "k": "hip_flex",
@@ -261,7 +261,7 @@
    },
    {
     "k": "shoulder_er",
-    "id": "daaca529-bafa-4ac2-b9db-d5b30263b931"
+    "id": "c5d092fc-c5df-494e-8e50-3bd2475d6165"
    },
    {
     "k": "shoulder_er",
@@ -392,18 +392,6 @@
     "id": "e7dd17d2-3a1c-478f-83a2-66a29e965739"
    },
    {
-    "k": "lumbar_ext",
-    "id": "3619e4fa-990e-488e-9342-aa275c5ecdc9"
-   },
-   {
-    "k": "lumbar_flex",
-    "id": "4440d1af-4c34-454f-bd7a-7e710479ce9c"
-   },
-   {
-    "k": "lumbar_flex",
-    "id": "feeade31-e963-457e-959b-55b56a83c32c"
-   },
-   {
     "k": "shoulder_er",
     "id": "daaca529-bafa-4ac2-b9db-d5b30263b931"
    },
@@ -511,7 +499,7 @@
    },
    {
     "k": "hip_er",
-    "id": "d3449ac7-5432-4706-9c1d-f4df7bba6583"
+    "id": "dd570c78-4804-4ee5-adba-0b70a85bf75b"
    },
    {
     "k": "hip_flex",
@@ -547,7 +535,7 @@
    },
    {
     "k": "shoulder_er",
-    "id": "daaca529-bafa-4ac2-b9db-d5b30263b931"
+    "id": "c5d092fc-c5df-494e-8e50-3bd2475d6165"
    },
    {
     "k": "shoulder_er",
@@ -614,7 +602,11 @@
   },
   "Base user: ROMBot protocol = Base override text, shared text where no override": {
    "ok": true,
-   "detail": "10 moves"
+   "detail": "6 moves"
+  },
+  "Base ROMBot: no low back move in the Base protocol list (Jim #3); BJJ still lists them": {
+   "ok": true,
+   "detail": "base leftovers []"
   },
   "fallback row cff4700b (no Base override) keeps shared text": {
    "ok": true,
@@ -628,19 +620,27 @@
    "ok": true,
    "detail": ""
   },
-  "Base library rows: 149 before, 104 after (45 retired)": {
+  "Base library rows: 149 before, 96 after (45 retired twins + 8 low back rows removed; Jim #3)": {
    "ok": true,
-   "detail": "149 -> 104"
+   "detail": "149 -> 96"
   },
-  "twin-swap simulation: 0 swaps, same 76 shown ids": {
+  "twin-swap simulation: 0 swaps; 76 shown before, 68 after = the 76 minus exactly the 8 low back moves": {
    "ok": true,
-   "detail": "76 shown before, 76 after, swaps 0; 2 exact ties today resolved by row order"
+   "detail": "76 shown before, 68 after, swaps 0, gone ['cat-cow (spinal flexion/extension)', 'cat-cow spinal mobilization', \"child's pose\", 'mckenzie press-up (prone press-up)', 'prone sphinx hold', 'quadruped rock back', 'seated jefferson curl (bodyweight)', 'supine double knee-to-chest']; 2 exact ties today resolved by row order"
+  },
+  "Supine Knee-to-Chest Stretch (hip move) is kept in the Base library": {
+   "ok": true,
+   "detail": ""
+  },
+  "exercises_base has no low back row at all (14 removed rows not readable by id either)": {
+   "ok": true,
+   "detail": ""
   },
   "no duplicate name+type left in any Base joint group (no tie-break needed)": {
    "ok": true,
    "detail": "duplicates before 45, after 0"
   },
-  "the 76 shown library ids all have a Base text override": {
+  "the 68 shown library ids all have a Base text override": {
    "ok": true,
    "detail": ""
   },
@@ -654,7 +654,11 @@
   },
   "protocol save, Base assessment: every pick is a Base library row with Base text": {
    "ok": true,
-   "detail": "35 picks, bad []"
+   "detail": "32 picks, bad []"
+  },
+  "protocol save, Base assessment: never picks a low back move (Jim #3)": {
+   "ok": true,
+   "detail": "before had 3 low back picks (test stub ranks low back; live never does)"
   },
   "protocol save, Base assessment: only same-name twin ids can differ (no movement change)": {
    "ok": true,
@@ -662,9 +666,9 @@
   },
   "why change 4 is needed: the old function on a Base assessment picks tied twins that have no Base text": {
    "ok": true,
-   "detail": "old picks without Base text: ['edfa33f7']"
+   "detail": "old picks without Base text: ['edfa33f7', '3619e4fa', '4440d1af', 'feeade31']"
   },
-  "anon can read exercises_base": {
+  "anon can read exercises_base (149 minus 14 removed)": {
    "ok": true,
    "detail": ""
   },
@@ -716,7 +720,7 @@
  "fail": [],
  "swaps": 0,
  "shown_before": 76,
- "shown_after": 76,
+ "shown_after": 68,
  "lib_rows_before": 149,
- "lib_rows_after": 104
+ "lib_rows_after": 96
 }

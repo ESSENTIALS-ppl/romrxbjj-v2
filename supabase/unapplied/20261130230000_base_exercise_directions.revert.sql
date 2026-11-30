@@ -1,5 +1,7 @@
 -- Revert for 20261130230000_base_exercise_directions.sql. Restores rombot_context to the live definition read Nov 30 2026 (md5 5d1e048164a311c482a6ba605c023349),
 -- drops the Base view and the Base copy table. public.exercises was never changed, so nothing to restore there.
+-- v5 (Jim #3, Nov 30 2026 5:13 PM CT): dropping exercise_base_copy also drops the removed_from_base marks, so the 8 low back
+-- moves are back to their pre-migration state (shared text, in the library read) after this revert. Nothing else to undo.
 create or replace view public.rombot_context with (security_invoker = true) as
  SELECT u.id AS user_id,
     u.full_name,

@@ -36,6 +36,8 @@ TWIN_DOSE = {'6935f410': (MCK, 'Grant call 3 + Jim #1 (6:01 PM ET): dose "10 rep
 # dose stay the shared text. Shared row unchanged (BJJ reads it; BJJ needs its own call). Stays out of the Base library.
 HIPIR_OLD = 'Rotate foot inward against band, let band assist return.'
 HIPIR_NEW = 'Turn your foot out against the band so your hip turns in. Let band assist return.'
+# Jim #3 (5:13 PM CT): the 8 low back moves (14 rows with their twins; LUMBAR-CHECK-v1) are removed from Base.
+LOW_BACK = {'3619e4fa', '6935f410', '395d553a', 'c9e1e01d', '4440d1af', '8c7c4582', '83f979bc', '200002ba', 'feeade31', '32e00071', 'e946a1f2', '183cbb16', '71dc7ae3', '52c4c698'}
 TWIN_LINE = {'e084514e': (HIPIR_OLD, HIPIR_NEW, 'Jim #4 (6:01 PM ET): direction line matched to the app wording (044c7c8f); other words and dose unchanged. Base only; shared text unchanged, BJJ needs its own call.')}
 def split(dose):
   d = (dose or '').strip()
@@ -72,13 +74,22 @@ for i in sorted(set(i for i, r in A.items() if r['reachable']) | RETIRE):
     old, new, why = TWIN_LINE[i[:8]]
     assert (r['cur_cue'] or '').count(old) == 1, i
     o['text_override'] = True; o['coaching_cue'] = r['cur_cue'].replace(old, new); o['sets'], o['reps'] = r['sets'], r['reps']; o['review_note'] = why
+  o['removed_from_base'] = False
+  if i[:8] in LOW_BACK:
+    # Jim #3 (5:13 PM CT): low back is not measured, so these moves leave Base. Base text dropped (earlier Base edits superseded),
+    # out of the Base library and out of every Base read (exercises_base, Base ROMBot). Shared row untouched (BJJ/BB read it).
+    was = show(o['sets'], o['reps']) if o['text_override'] else None
+    o.update(text_override=False, coaching_cue=None, sets=None, reps=None, in_base_library=False, removed_from_base=True,
+             review_note='Jim #3 (5:13 PM CT): removed from Base (low back is not measured). Earlier Base edits superseded' + (f' (last Base dose: "{was}")' if was else '') + '. Shared text unchanged; BJJ/BB unaffected.')
   rows.append(o)
-doc = dict(name='base-directions-staging-20261130-v4', scope='ROMRx Base only (Base app + Base ROMBot). BJJ keeps the shared exercises text.',
-           source='AUDIT-20261130-v1 proposals + QUINN-REVIEW-v1 (sha256 '+QUINN_SHA[:8]+') fixes per Grant 5:17 PM ET calls 1-5 and 5:37 PM ET (Hip IR Switch sides); Jim 6:01 PM ET #1 (McKenzie dose "10 reps") and #4 (Hip IR twin e084514e direction line, Base only); neck text per Stacy neck5-final-text-20261103 (sha256 '+STACY_SHA[:8]+')',
+doc = dict(name='base-directions-staging-20261130-v5', scope='ROMRx Base only (Base app + Base ROMBot). BJJ keeps the shared exercises text.',
+           source='AUDIT-20261130-v1 proposals + QUINN-REVIEW-v1 (sha256 '+QUINN_SHA[:8]+') fixes per Grant 5:17 PM ET calls 1-5 and 5:37 PM ET (Hip IR Switch sides); Jim 6:01 PM ET #1 (McKenzie dose "10 reps") and #4 (Hip IR twin e084514e direction line, Base only); Jim 5:13 PM CT #3 (8 low back moves removed from Base, McKenzie edit superseded); neck text per Stacy neck5-final-text-20261103 (sha256 '+STACY_SHA[:8]+')',
            live_text_md5_at_build='e6ddab91e6a22ad9a2de51d114e94b6b', live_sports_md5_at_build='9162c0af5f5f2fc1fff9e1f0f6dd0627',
            counts=dict(rows=len(rows), text_override=sum(o['text_override'] for o in rows), retired_from_base=sum(not o['in_base_library'] for o in rows),
-                       quinn_fixed=sum(bool(o['review_note']) for o in rows)),
+                       quinn_fixed=sum(bool(o['review_note']) for o in rows), removed_from_base=sum(o['removed_from_base'] for o in rows),
+                       shown_in_base_after=sum(o['shown_in_base_today'] and not o['removed_from_base'] for o in rows),
+                       library_moves_after=sum(o['shown_in_base_today'] and o['in_base_library'] for o in rows)),
            rows=rows)
 s = json.dumps(doc, indent=1, ensure_ascii=False) + '\n'
-open('staging/base-directions-staging-20261130-v4.json', 'w').write(s)
+open('staging/base-directions-staging-20261130-v5.json', 'w').write(s)
 print(doc['counts'], hashlib.sha256(s.encode()).hexdigest()[:12])
