@@ -249,3 +249,18 @@ Deno.test("copy: C2 subject, preview and body; both: no 'coach', no em dash, no 
   }
   assertEquals(Object.keys(CATCHUP_COPY), [...CATCHUP_KINDS]);
 });
+
+// ---------- v15 live retest wording (Grant 2026-11-30 3:26 PM ET), every brand ----------
+import { BRANDS, buildEmail } from "../source/email.ts";
+Deno.test("v15 retest: preview, why line and off label name the live Check reminders toggle, for base, bjj and bodybuilding", () => {
+  for (const key of ["base", "bjj", "bodybuilding"]) {
+    const d = { kind: "retest" as Kind, user_id: U, email: "user@example.com", first_name: "Alex", active_sport: key === "base" ? "general" : key, email_id: "x", local_date: "2026-12-01" };
+    const e = buildEmail(d, BRANDS[key], { offKind: "K", offAll: "A", oneClick: "O" }, POSTAL_LINE);
+    assert(e.html.includes(">Your 6-week retest is ready when you are.</div>"), key);
+    assert(e.text.includes("You're getting this because Check reminders is on in your ROMRx settings. Turn off check reminders: K"), key);
+    assertEquals(e.subject, "Time for your ROMRx retest");
+    assert(e.text.includes("It has been about six weeks since your last ROMRx assessment. Your retest is ready whenever you are."));
+    assert(e.text.includes("Turn off all ROMRx emails except account and billing notices: A"));
+    assertFalse(/Retest reminders|check-in/.test(e.html + e.text), key);
+  }
+});

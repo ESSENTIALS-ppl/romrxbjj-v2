@@ -4,7 +4,7 @@
 // Both also need the function's master switch LIFECYCLE_EMAILS_SEND. Words: Kai v4 (kai-catchup-emails-v4.md, sha256 b2a16b00...), word for word.
 // Rules (pure, no I/O):
 //  - C1 retest_overdue: last FULL assessment is 49 or more days old (the live retest owns days 42-48), and the user never had
-//    lc-retest-<that assessment id> and never had any retest_overdue email. Gate = the live retest opt-in (Retest reminders on
+//    lc-retest-<that assessment id> and never had any retest_overdue email. Gate = the live retest opt-in (Check reminders on
 //    + retest_opt_in_at or the A backfill marker retest_backfill_at).
 //  - C2 long_lapsed: quiet for 18 or more local days (more than 17), quiet measured exactly as the live lapsed email
 //    (latest of sessions, full assessment, sign-in, web app event; fail closed if the activity read failed). Needs a plan and an

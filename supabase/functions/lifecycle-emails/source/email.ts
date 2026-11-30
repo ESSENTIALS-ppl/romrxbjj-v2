@@ -23,10 +23,11 @@ type StaticKind = "retest" | "protocol" | "digest";
 export const COPY: Record<StaticKind, { subject: string; preheader: string; lines: (d: Due) => string[]; button: string; path: string; why: string; off: string }> = {
   retest: {
     subject: "Time for your ROMRx retest",
-    preheader: "Your 6-week check-in is ready when you are.",
+    preheader: "Your 6-week retest is ready when you are.", // v15 (Grant 2026-11-30 3:26 PM ET): was "Your 6-week check-in is ready when you are."
     lines: () => ["It has been about six weeks since your last ROMRx assessment. Your retest is ready whenever you are."],
     button: "Start my retest", path: "/onboarding/assessment",
-    why: "You are getting this because Retest reminders is on in your settings.", off: "Turn off retest reminders",
+    // v15: names the live Settings toggle ("Check reminders" = retest_reminders). Was "...Retest reminders is on in your settings." / "Turn off retest reminders".
+    why: "You're getting this because Check reminders is on in your ROMRx settings.", off: "Turn off check reminders",
   },
   protocol: {
     subject: "Today is a protocol day",
