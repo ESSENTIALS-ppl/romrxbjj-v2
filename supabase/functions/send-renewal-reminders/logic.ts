@@ -1,14 +1,16 @@
-// send-renewal-reminders v5 pure logic (no I/O) so it can be unit tested and used for read-only dry runs.
+// send-renewal-reminders logic (no I/O) so it can be unit tested and used for read-only dry runs.
+// 14-day window added 2026-11-30 on live v36: offsets 45/30/14/2, exclusive buckets, email_sends id helper.
 // v5 fix (2026-10-26): v4 only read public.users.subscription_expiry (legacy pack plan), which is empty for every
 // active account, so no Base reminder would ever go out. Base billing state lives on public.users:
 // base_status, base_stripe_subscription_id, base_expiry, base_cancel_at_period_end, base_canceled_at.
 // The Base charge date is the Stripe trial_end recorded in public.billing_consents (Jan 1, 2027 noon ET for beta
 // checkouts); base_expiry (Stripe current_period_end) is the fallback.
 
-export type ReminderType = "45_day" | "30_day" | "2_day";
+export type ReminderType = "45_day" | "30_day" | "14_day" | "2_day";
 export const REMINDER_WINDOWS: { type: ReminderType; days: number; label: string }[] = [
   { type: "45_day", days: 45, label: "45 days" },
   { type: "30_day", days: 30, label: "30 days" },
+  { type: "14_day", days: 14, label: "14 days" },
   { type: "2_day", days: 2, label: "2 days" },
 ];
 
@@ -42,6 +44,7 @@ export interface Reminder {
   charge_at: string; // ISO instant
   charge_date: string; // YYYY-MM-DD in America/New_York; stored in renewal_reminders.subscription_expiry
   amount_cents: number;
+  first_charge: boolean; // D3: the charge that ends the beta launch trial period (Stacy 1518 concern 15 wording)
 }
 
 export const BASE_AMOUNT_CENTS = 6000; // locked Legal terms: $60 per year
@@ -61,7 +64,10 @@ function dayDiff(fromYmd: string, toYmd: string): number {
   return Math.round((Date.parse(`${toYmd}T00:00:00Z`) - Date.parse(`${fromYmd}T00:00:00Z`)) / 86400000);
 }
 
-/** Smallest window that still covers daysUntil (catches up a missed cron day, never sends two at once). */
+/** Newest due offset whose exclusive bucket still covers daysUntil. Each offset owns (previous, this]
+ *  and only one is returned, so a missed cron day catches up without sending two at once.
+ *  The 14-day offset splits the old 3-30 bucket: days 3-14 send 14_day (newest due), days 15-30
+ *  still catch up 30_day. Without 14_day, a day-14 run would have been swallowed as 30_day. */
 export function windowFor(daysUntil: number) {
   if (daysUntil < 0) return null;
   const sorted = [...REMINDER_WINDOWS].sort((a, b) => a.days - b.days);
@@ -72,15 +78,28 @@ export function windowFor(daysUntil: number) {
   return null; // more than 45 days out
 }
 
-/** Base charge instant: latest future trial_end on a consent for this subscription, else base_expiry. */
+/** Base charge instant. D3 (2026-11-24): prefer users.base_expiry, which stripe-webhook copies from the Stripe subscription
+ *  (current_period_end, then items[0], then trial_end; for a trialing sub that is Stripe's trial_end), so it follows a moved
+ *  trial_end. billing_consents.trial_end (the as-disclosed record) is used only when base_expiry is NULL. */
 export function chargeAt(row: CandidateRow, now: Date): { at: string; amount: number } | null {
   const mine = row.consents.filter((c) => c.stripe_subscription_id && c.stripe_subscription_id === row.base_stripe_subscription_id && c.offer !== "sport");
   const trial = mine.filter((c) => c.trial_end && Date.parse(c.trial_end) > now.getTime())
     .sort((a, b) => Date.parse(b.trial_end!) - Date.parse(a.trial_end!))[0];
   const amount = (trial ?? mine[0])?.amounts?.[0] ?? BASE_AMOUNT_CENTS;
+  if (row.base_expiry) return Date.parse(row.base_expiry) > now.getTime() ? { at: new Date(row.base_expiry).toISOString(), amount } : null;
   if (trial) return { at: new Date(trial.trial_end!).toISOString(), amount };
-  if (row.base_expiry && Date.parse(row.base_expiry) > now.getTime()) return { at: new Date(row.base_expiry).toISOString(), amount };
   return null;
+}
+
+/** D3 (2026-11-24): true when this charge ends a free trial. The subscription's consent carries a trial_end and the charge
+ *  falls within 180 days of it (a moved trial, e.g. Jan 1 -> Mar 1, 2027, or the late window). A yearly renewal (365 days
+ *  or more after the trial ended) is not a first charge. */
+export const FIRST_CHARGE_MAX_DAYS_AFTER_CONSENT_TRIAL_END = 180;
+export function isFirstCharge(row: CandidateRow, chargeAtIso: string): boolean {
+  const at = Date.parse(chargeAtIso);
+  return row.consents.some((c) => c.stripe_subscription_id && c.stripe_subscription_id === row.base_stripe_subscription_id
+    && c.offer !== "sport" && c.trial_end && at >= Date.parse(c.trial_end) - 86400000
+    && at - Date.parse(c.trial_end) <= FIRST_CHARGE_MAX_DAYS_AFTER_CONSENT_TRIAL_END * 86400000);
 }
 
 /** v6 (FG-35): explicit legacy check. Does not rely on base_expiry or any date being null. */
@@ -118,7 +137,7 @@ export function planReminders(rows: CandidateRow[], now: Date): { due: Reminder[
     const w = windowFor(daysUntil);
     if (!w) { skipped.not_in_window = (skipped.not_in_window ?? 0) + 1; continue; }
     due.push({ user_id: r.id, email: r.email, full_name: r.full_name, active_sport: r.active_sport, type: w.type, label: w.label,
-      days_until: daysUntil, charge_at: c.at, charge_date: chargeDate, amount_cents: c.amount });
+      days_until: daysUntil, charge_at: c.at, charge_date: chargeDate, amount_cents: c.amount, first_charge: isFirstCharge(r, c.at) });
   }
   return { due, skipped };
 }
@@ -128,9 +147,24 @@ export function maskEmail(e: string): string {
   return `${u.slice(0, 2)}***@${d ?? ""}`;
 }
 
+/** "$60" (P6 {price}). */
+export function formatUsd(cents: number): string {
+  const d = cents / 100;
+  return `$${Number.isInteger(d) ? d : d.toFixed(2)}`;
+}
+
 export function formatUsdYear(cents: number): string {
   const d = cents / 100;
   return `$${Number.isInteger(d) ? d : d.toFixed(2)}/yr`;
+}
+
+/** email_sends.email_id: one ledger row per user (table PK), offset, and charge date (YYYY-MM-DD in America/New_York). */
+export function renewalEmailId(type: ReminderType, chargeDate: string): string {
+  return `renewal_${type}_${chargeDate}`;
+}
+
+export function renewalSendRow(userId: string, type: ReminderType, chargeDate: string): { user_id: string; email_id: string } {
+  return { user_id: userId, email_id: renewalEmailId(type, chargeDate) };
 }
 
 /** Fail-safe flag reader (Grant Nov 2 2026): sends are ON only when RENEWAL_BASE_SEND is exactly the lowercase string "on". Unset, "", "ON", "true", "1" are OFF. */
