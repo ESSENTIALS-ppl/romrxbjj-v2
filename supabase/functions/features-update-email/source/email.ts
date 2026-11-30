@@ -11,7 +11,8 @@ export const COPY_SOURCE = { file: "copy/features-update-email-grant-v3.md", sha
 /** Set only in its own commit after Vera passes. The send itself still needs FEATURES_UPDATE_SEND=on and the send body. */
 // Grant rewrite v3 wired word for word (Grant, Nov 30 2026 3:48 PM ET). COPY_READY flips to true only in its own commit
 // after the Vera check on this text is all PASS (EVIDENCE-v6). The handler refuses to send while false.
-export const COPY_READY = false;
+// Vera on Grant v3 dffeb8a1 + the confirm page: all PASS (EVIDENCE-v6, Nov 30 2026 3:50 PM ET).
+export const COPY_READY = true;
 export const COPY = GRANT_V3;
 export type Variant = "U1" | "U2" | "U3";
 export const VARIANTS: readonly Variant[] = ["U1", "U2", "U3"];
