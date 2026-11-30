@@ -1,6 +1,7 @@
 // unsubscribe v9 (2026-11-02, FG-09/10/11): adds the scoped signed-token path (?t=...) for lifecycle emails on top of v8.
 // P1 scopes (2026-11-15, L1031, BUILD ONLY): check7, check14 and lapsed tokens verify and switch off the toggle their email names (SCOPE_SETTING).
 // updates scope (2026-11-30, BUILD ONLY): apply step moved to source/apply.ts (existing scopes byte-equivalent), adds "updates".
+// all=1 (2026-11-30 3:51 PM ET, BUILD ONLY): the confirm page's "Unsubscribe from all ROMRx emails" button; see token_path.ts ALL_PARAM.
 // The v8 email path below is UNCHANGED (kept verbatim from live v8, see v8_index_reference.ts.txt).
 // Secret name (NOT set by this batch): UNSUBSCRIBE_HMAC_SECRET (>= 32 chars). With no secret, tokens never verify (fail closed).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -36,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const tok = await handleTokenRequest(req, {
     secret: Deno.env.get("UNSUBSCRIBE_HMAC_SECRET"),
     apply: (userId, scope) => applyOptOut(admin(), userId, scope),
-    log: (userId, scope) => logEvent("unsubscribed", { userId, props: { via: "email_token", scope } }),
+    log: (userId, scope, linkScope) => logEvent("unsubscribed", { userId, props: { via: "email_token", scope, link_scope: linkScope } }),
   });
   if (tok) {
     if (tok.redirect) return new Response(null, { status: tok.status, headers: { Location: tok.redirect, "Cache-Control": "no-store", ...CORS } });

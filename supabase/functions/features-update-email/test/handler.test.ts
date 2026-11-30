@@ -24,7 +24,7 @@ function deps(list: Recipient[], over: Partial<Deps> = {}, env: Record<string, s
 }
 const post = (body: unknown, q = "") => new Request(`https://x.test/features-update-email${q}`, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
-Deno.test("copy NOT ready: Kai v5 superseded (Grant 3:39 PM ET); COPY_READY is false so nothing can send", () => { assertEquals(COPY_READY, false); });
+Deno.test("copy ready: Grant v3 passed Vera (EVIDENCE-v6); the send still needs FEATURES_UPDATE_SEND=on and the send body", () => { assertEquals(COPY_READY, true); });
 
 Deno.test("forbidden without the cron secret; GET not allowed", async () => {
   const { d } = deps([rec(1)], { cronOk: () => Promise.resolve(false) });
