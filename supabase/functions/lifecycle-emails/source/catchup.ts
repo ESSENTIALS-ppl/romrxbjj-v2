@@ -166,7 +166,7 @@ export const CATCHUP_COPY: Readonly<Record<CatchupKind, { subject: string; previ
     preview: "Quick, Standard or Full. You pick.",
     body: [
       "Your ROMRx plan is right where you left it.",
-      "Short on time or ready for more? Pick Quick, Standard or Full, hit play, and follow along with the timer. That's it.",
+      "Short on time or ready for more? Pick Quick, Standard or Full, hit start, and follow along with the timer. That's it.",
       "Do today's session: https://romrx.io/app",
     ],
     signoff: ["We're glad you're here.", "The ROMRx team"],

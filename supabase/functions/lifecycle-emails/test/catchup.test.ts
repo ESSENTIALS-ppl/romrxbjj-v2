@@ -232,7 +232,7 @@ const EXPECT_C2 = `Hi Alex,
 
 Your ROMRx plan is right where you left it.
 
-Short on time or ready for more? Pick Quick, Standard or Full, hit play, and follow along with the timer. That's it.
+Short on time or ready for more? Pick Quick, Standard or Full, hit start, and follow along with the timer. That's it.
 
 Do today's session: https://romrx.io/app
 
@@ -246,6 +246,13 @@ Deno.test("copy: C1 and C2 render Grant rewrites v1 word for word with the share
   assertEquals([c1.subject, c1.preview, c1.text], ["Your 6-week retest is due", "Time to see how far you've come.", EXPECT_C1]);
   const c2 = buildCatchupEmail({ kind: "long_lapsed", first_name: "Alex" }, tokLinks, POSTAL_LINE);
   assertEquals([c2.subject, c2.preview, c2.text], ["Your ROMRx session is ready when you are", "Quick, Standard or Full. You pick.", EXPECT_C2]);
+});
+Deno.test("copy: C2 says 'hit start' (live player button label is Start, Jim 3:52 PM ET) in text and HTML, never 'hit play'", () => {
+  const c2 = buildCatchupEmail({ kind: "long_lapsed", first_name: "Alex" }, tokLinks, POSTAL_LINE);
+  for (const part of [c2.text, c2.html]) {
+    assert(part.includes("Pick Quick, Standard or Full, hit start, and follow along with the timer."));
+    assertFalse(/hit play/i.test(part));
+  }
 });
 Deno.test("copy: both catch-ups: no settings line in the body, no 'coach', no em dash, no price, no aging words; footer has unsubscribe + postal", () => {
   for (const k of CATCHUP_KINDS) {
