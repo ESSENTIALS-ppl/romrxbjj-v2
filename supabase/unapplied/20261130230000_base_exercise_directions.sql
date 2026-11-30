@@ -4,8 +4,8 @@
 --
 -- Base-only exercise directions. The 149 exercises rows are shared with the BJJ app (every row is tagged bjj and general),
 -- so this migration does NOT change public.exercises at all. It adds:
---   1) public.exercise_base_copy: Base override rows keyed by exercises.id (81 new texts for the rows Base shows,
---      45 duplicate rows taken out of the Base library, 14 rows carrying Quinn's fixes per Grant's 5:17 PM calls).
+--   1) public.exercise_base_copy: Base override rows keyed by exercises.id (82 new texts for the rows Base shows,
+--      45 duplicate rows taken out of the Base library, 15 rows carrying Quinn's fixes per Grant's 5:17 PM calls).
 --   2) public.exercises_base: a security-invoker view = exercises with the Base text where an override exists (shared text
 --      otherwise) and the retired rows without 'general' in sports. The Base app reads this view instead of exercises.
 --   3) public.rombot_context: the protocol list uses the Base override text for Base assessments only (a.is_base); sport
@@ -13,7 +13,7 @@
 --   4) public.persist_protocols_for_assessment: for Base assessments only, rows retired from the Base library are not
 --      candidates (today 6 twin pairs tie on richness and the pick depends on row order). Sport assessments unchanged.
 -- Not touched: public.exercises rows, existing protocols rows, the BJJ app.
--- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v3.json (same rows).
+-- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v4.json (same rows).
 
 do $guard$
 declare t text; s text; v text;
@@ -43,7 +43,7 @@ create table public.exercise_base_copy (
   in_base_library boolean not null default true,
   review_status text not null check (review_status in ('PROPOSED', 'PENDING-QUINN', 'APPROVED')),
   review_note text,
-  source text not null default 'base-directions-staging-20261130-v3',
+  source text not null default 'base-directions-staging-20261130-v4',
   updated_at timestamptz not null default now(),
   check (text_override or (coaching_cue is null and sets is null and reps is null))
 );
@@ -134,7 +134,7 @@ General exercise information, not medical advice.$t$, 3, $t$up to 5 reps, hold u
 Stop if you feel pain, numbness, or tingling.$t$, 3, $t$10 reps$t$, true, 'PROPOSED', null),
   ('3619e4fa-990e-488e-9342-aa275c5ecdc9', true, $t$1. Lie face down with your hands under your shoulders.
 2. Keep your hips and legs relaxed on the floor.
-3. Press your chest up with your arms, then lower slowly.$t$, null, $t$10 reps, can repeat every 2 hours if rehabbing$t$, true, 'PROPOSED', $t$Grant call 3: dose word for word. Plays as 1 set.$t$),
+3. Press your chest up with your arms, then lower slowly.$t$, null, $t$10 reps$t$, true, 'PROPOSED', $t$Grant call 3 + Jim #1 (6:01 PM ET): dose "10 reps" exactly (the every 2 hours line dropped).$t$),
   ('3735b7f4-05f0-471a-b8bb-b3a503142016', true, $t$1. Sit tall and hold your collarbone down with one hand.
 2. Turn your head away from that side and tilt your chin up a little, then hold the stretch.
 3. Switch sides.
@@ -203,7 +203,7 @@ Stop if you feel pain, numbness, or tingling.$t$, 3, $t$30-45 sec each side$t$, 
 2. On tender spots, make small arm circles and turn your arm in and out.
 3. Switch sides.$t$, null, $t$60-90 sec each side$t$, true, 'PROPOSED', null),
   ('664720b2-e781-4a2e-9bfd-a90723e4c908', false, null, null, null, false, 'PROPOSED', null),
-  ('6935f410-5661-47d6-ad85-45e1c94629b8', true, $t$Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.$t$, null, $t$10 reps, can repeat every 2 hours if rehabbing$t$, false, 'PROPOSED', $t$Grant call 3 names this twin: dose word for word. Not shown in Base (retired); cue stays the shared text; BJJ unaffected.$t$),
+  ('6935f410-5661-47d6-ad85-45e1c94629b8', true, $t$Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.$t$, null, $t$10 reps$t$, false, 'PROPOSED', $t$Grant call 3 + Jim #1 (6:01 PM ET): dose "10 reps" exactly. Not shown in Base (retired); cue stays the shared text; BJJ unaffected.$t$),
   ('6e0af504-f00b-4cbb-9fa8-e8cefe63b0da', true, $t$1. Stand with your feet very wide.
 2. Shift your weight to one side and bend that knee, keeping the other leg straight. Hold the stretch.
 3. Switch sides.$t$, 3, $t$30 sec each side$t$, true, 'PROPOSED', null),
@@ -394,7 +394,7 @@ Stop if you feel pain, numbness, or tingling.$t$, 3, $t$10 reps each side$t$, tr
 2. Keep the back knee straight and the back heel down.
 3. Bend your front knee and shift your hips forward, then hold the stretch.
 4. Switch sides.$t$, null, $t$2-3 sets x 30-60 sec each side$t$, false, 'PROPOSED', null),
-  ('e084514e-4bab-4261-b58d-e9cf5ba8368b', false, null, null, null, false, 'PROPOSED', null),
+  ('e084514e-4bab-4261-b58d-e9cf5ba8368b', true, $t$Band at ankle anchored to side. On hands and knees. Turn your foot out against the band so your hip turns in. Let band assist return.$t$, 3, $t$10 reps each side$t$, false, 'PROPOSED', $t$Jim #4 (6:01 PM ET): direction line matched to the app wording (044c7c8f); other words and dose unchanged. Base only; shared text unchanged, BJJ needs its own call.$t$),
   ('e15f7c6a-ac44-4e1a-8b46-84efc3064f2d', true, $t$1. Lie on a ball placed behind your shoulder, between your shoulder blade and your arm.
 2. Make small arm circles and move slowly.
 3. Switch sides.$t$, null, $t$60-90 sec each side$t$, true, 'PROPOSED', null),
@@ -658,10 +658,10 @@ declare n int; r int; p int;
 begin
   select count(*), count(*) filter (where not in_base_library), count(*) filter (where review_note is not null)
     into n, r, p from public.exercise_base_copy;
-  if n <> 121 or r <> 45 or p <> 14 then
+  if n <> 121 or r <> 45 or p <> 15 then
     raise exception 'exercise_base_copy counts % % %', n, r, p;
   end if;
-  if (select count(*) from public.exercise_base_copy where text_override) <> 81 then
+  if (select count(*) from public.exercise_base_copy where text_override) <> 82 then
     raise exception 'override count';
   end if;
 end $check$;

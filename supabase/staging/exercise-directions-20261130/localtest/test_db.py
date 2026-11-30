@@ -5,7 +5,7 @@ MIG = f'{SRV}/supabase/unapplied/20261130230000_base_exercise_directions.sql'
 REV = f'{SRV}/supabase/unapplied/20261130230000_base_exercise_directions.revert.sql'
 BK = json.load(open(f'{SRV}/supabase/backups/exercise-directions-20261130/exercises-149-rows-20261130.json'))
 VIEW = open('../staging/rombot_context-live-viewdef-20261130.sql').read()
-ST = json.load(open(f'{SRV}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v3.json'))
+ST = json.load(open(f'{SRV}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v4.json'))
 PS = ['psql', '-h', '/tmp', '-p', '54399', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q']
 def sql(q, db='romrx_test', ok=True, role=None):
   if role: q = f'set role {role}; ' + q
