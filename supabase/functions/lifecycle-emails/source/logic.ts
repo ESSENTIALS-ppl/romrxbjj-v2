@@ -46,6 +46,10 @@ export interface Pref {
   created_at: string | null; updated_at: string | null;
   /** Explicit opt-in markers. Set ONLY by public.set_reminder_opt_in() (a user turning that toggle on); never by a plain save, never by a default. */
   retest_opt_in_at?: string | null; protocol_opt_in_at?: string | null; digest_opt_in_at?: string | null;
+  /** A (Jim 2026-11-30 3:09 PM ET, BUILD ONLY): one-time backfill markers from migration 20261130210000 (not applied).
+   *  They count ONLY for retest + retest_overdue (retest_backfill_at) and lapsed + long_lapsed (lapsed_backfill_at).
+   *  They never switch on protocol, digest, check7, check14 or the rombot-checkin email. Absent column = undefined = no effect. */
+  retest_backfill_at?: string | null; lapsed_backfill_at?: string | null;
 }
 export interface Candidate {
   user_id: string; email: string | null; full_name: string | null; active_sport: string | null;
@@ -124,8 +128,18 @@ const MARKER: Record<Kind, "retest_opt_in_at" | "protocol_opt_in_at" | "digest_o
 export function explicitOn(p: Pref | null, kind: Kind): boolean {
   if (!p || p[FIELD[kind]] !== true) return false;
   const m = p[MARKER[kind]];
-  return typeof m === "string" && Number.isFinite(Date.parse(m));
+  if (typeof m === "string" && Number.isFinite(Date.parse(m))) return true;
+  // A (scoped backfill): only retest and lapsed accept their backfill marker. Every other kind needs the user's own opt-in.
+  const b = BACKFILL[kind];
+  if (!b) return false;
+  const v = p[b];
+  return typeof v === "string" && Number.isFinite(Date.parse(v));
 }
+/** A: which backfill marker (if any) a kind accepts. Only these two kinds. Pinned by test. */
+export const BACKFILL: Readonly<Partial<Record<Kind, "retest_backfill_at" | "lapsed_backfill_at">>> = {
+  retest: "retest_backfill_at", lapsed: "lapsed_backfill_at",
+};
+export function inSendWindow(localHour: number, targetHour: number): boolean { return inWindow(localHour, targetHour); }
 function inWindow(localHour: number, targetHour: number): boolean {
   const d = (localHour - targetHour + 24) % 24;
   return d >= 0 && d < SEND_WINDOW_HOURS;

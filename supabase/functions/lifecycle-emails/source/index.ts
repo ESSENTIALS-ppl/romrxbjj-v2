@@ -1,3 +1,4 @@
+// B + A (2026-11-30, BUILD ONLY): catch-up kinds retest_overdue / long_lapsed (source/catchup.ts) and scoped backfill markers (logic.ts BACKFILL).
 // lifecycle-emails (from live v1) + P1-15 digest lines + P1-16 lapsed + P1-08 day 7 / day 14. Base From/Reply-To = ROMRX_SENDER (ROMRx <hello@romrx.io>, P1-08). No P1-02 audience rewrite. BRANCH ONLY: not deployed.
 // Cron-only (x-cron-secret via public.verify_webhook_secret, fail closed). Dry run unless LIFECYCLE_EMAILS_SEND === "on".
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -6,6 +7,7 @@ import { handle } from "./handler.ts";
 import { explicitOn, type Candidate, type Kind } from "./logic.ts";
 import { appScore, latestTwoFull } from "./score.ts";
 import { deletionRequested } from "./deletion.ts";
+import type { SendRow } from "./catchup.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -29,8 +31,14 @@ const iso = (d: Date) => d.toISOString();
 async function load(kinds: Kind[]): Promise<Candidate[]> {
   const toggleOf = (k: Kind) => (k === "protocol" || k === "lapsed") ? "email_reminders.eq.true" : k === "digest" ? "weekly_digest.eq.true" : "retest_reminders.eq.true";
   const toggles = [...new Set(kinds.map(toggleOf))].join(",");
-  const { data: prefs, error } = await sb.from("notification_preferences")
-    .select("user_id, reminder_time, timezone, retest_reminders, email_reminders, weekly_digest, created_at, updated_at, retest_opt_in_at, protocol_opt_in_at, digest_opt_in_at").or(toggles).limit(5000);
+  const PREF_COLS = "user_id, reminder_time, timezone, retest_reminders, email_reminders, weekly_digest, created_at, updated_at, retest_opt_in_at, protocol_opt_in_at, digest_opt_in_at";
+  // A (BUILD ONLY): read the scoped backfill markers when migration 20261130210000 has added them. Before that, the same read
+  // as v14 (the markers are then undefined and change nothing).
+  const withBackfill = await sb.from("notification_preferences").select(`${PREF_COLS}, retest_backfill_at, lapsed_backfill_at`).or(toggles).limit(5000);
+  const read = withBackfill.error ? await sb.from("notification_preferences").select(PREF_COLS).or(toggles).limit(5000) : withBackfill;
+  const { error } = read;
+  // deno-lint-ignore no-explicit-any
+  const prefs = read.data as any[] | null;
   if (error) throw new Error("prefs load failed");
   // Only users with an EXPLICIT saved-on toggle for at least one requested kind are loaded further.
   const keep = (prefs ?? []).filter((p) => kinds.some((k) => explicitOn(p as never, k)));
@@ -43,8 +51,25 @@ async function load(kinds: Kind[]): Promise<Candidate[]> {
     cutMs = Number.isFinite(t) ? t : null;
   } catch { cutMs = null; }
   for (const p of keep) {
-    const { data: u } = await sb.from("users").select("id, email, full_name, active_sport, marketing_opt_out").eq("id", p.user_id).maybeSingle();
+    const { data: u } = await sb.from("users").select("id, email, full_name, active_sport, marketing_opt_out, base_status").eq("id", p.user_id).maybeSingle();
     if (!u) continue;
+    // B catch-up facts. Every read fails closed (null = the catch-ups skip this user; live kinds are unaffected).
+    const cf = { base_status: (u as Record<string, unknown>).base_status as string | null ?? null, is_test: null as boolean | null, updates_opt_out: null as boolean | null, history: null as SendRow[] | null };
+    if (kinds.includes("retest") || kinds.includes("lapsed")) {
+      try {
+        const { data: t, error: tErr } = await sb.rpc("is_test_account", { p_email: u.email });
+        if (!tErr && typeof t === "boolean") cf.is_test = t;
+      } catch { cf.is_test = null; }
+      try { // users.updates_opt_out exists only after migration 20261130200000 (shared updates-only unsubscribe). Missing column = unread.
+        const { data: uo, error: uoErr } = await sb.from("users").select("updates_opt_out").eq("id", p.user_id).maybeSingle();
+        if (!uoErr && uo && typeof (uo as Record<string, unknown>).updates_opt_out === "boolean") cf.updates_opt_out = (uo as Record<string, boolean>).updates_opt_out;
+      } catch { cf.updates_opt_out = null; }
+      try {
+        const { data: h, error: hErr } = await sb.from("email_sends").select("email_id, sent_at").eq("user_id", p.user_id)
+          .or("email_id.like.lc-retest*,email_id.like.lc-lapsed-*,email_id.like.lc-longlapsed*,email_id.like.winback*,email_id.like.lc-winback*").limit(500);
+        if (!hErr && Array.isArray(h)) cf.history = h.map((r) => ({ email_id: String(r.email_id), sent_at: String(r.sent_at) }));
+      } catch { cf.history = null; }
+    }
     // Newest two FULL assessments (quick re-checks skipped), ordered like My Body (assessed_at desc). Delta is newest vs the one immediately before it.
     const rows = await latestTwoFull(sb, p.user_id);
     const a = rows[0] ? { id: String(rows[0].id), assessed_at: String(rows[0].assessed_at) } : null;
@@ -84,7 +109,8 @@ async function load(kinds: Kind[]): Promise<Candidate[]> {
       deletion_requested: await deletionRequested(sb, p.user_id), pref: p as never, latest_assessment: a, latest_score: latestScore, previous_score: previousScore,
       session_dates: (s ?? []).map((r) => String(r.session_date)), has_protocol: (count ?? 0) > 0,
       schedule, last_sign_in_at: lastSignIn, last_app_event_at: lastAppEvent, activity_read_failed: activityReadFailed, has_quick_check: hasQuick,
-    });
+      ...cf,
+    } as Candidate);
   }
   return out;
 }

@@ -75,6 +75,8 @@ const EXPECT: Record<UnsubScope, Kind[]> = {
   protocol: ["retest", "digest", "check7", "check14"],
   digest: ["retest", "protocol", "lapsed", "check7", "check14"],
   all: [],
+  // "updates" (2026-11-30, shared contract from feat/features-update-email-20261130): sets users.updates_opt_out only, so every reminder kind stays on.
+  updates: ["retest", "protocol", "digest", "lapsed", "check7", "check14"],
 };
 
 for (const kind of ["check7", "check14", "lapsed"] as const) {

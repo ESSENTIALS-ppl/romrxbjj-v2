@@ -5,6 +5,7 @@ import { audienceAll, type Candidate, type Due, flagOn, KINDS, type Kind, maskEm
 import { brandFor, buildEmail } from "./email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { signUnsubToken, type UnsubScope } from "../_shared/unsub_token.ts";
+import { buildCatchupEmail, CATCHUP_CONFIRM_PAGE, CATCHUP_FROM, CATCHUP_KINDS, CATCHUP_SWITCH, type CatchupCandidate, type CatchupKind, catchupOn, planCatchups } from "./catchup.ts";
 
 export interface Deps {
   env: (k: string) => string | undefined;
@@ -40,19 +41,27 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   const suppress = idList(d.env("LIFECYCLE_SUPPRESS_USER_IDS")); // pending deletion requests are emailed, not stored in the DB
   const only = url.searchParams.get("kind");
   const kinds = KINDS.filter((k) => !only || k === only);
+  // B (BUILD ONLY): catch-up kinds ride on the retest and lapsed opt-ins, so they need those two loaded.
+  const cKinds = CATCHUP_KINDS.filter((k) => !only || k === only);
+  const loadKinds: Kind[] = [...new Set<Kind>([...kinds, ...(cKinds.length ? (["retest", "lapsed"] as Kind[]) : [])])];
   const secret = d.env("UNSUBSCRIBE_HMAC_SECRET");
   const now = d.now();
 
-  const loaded = (await d.load([...kinds])).map((c) => suppress.has(c.user_id.toLowerCase()) ? { ...c, deletion_requested: true } : c);
+  const loaded = (await d.load(loadKinds)).map((c) => suppress.has(c.user_id.toLowerCase()) ? { ...c, deletion_requested: true } : c);
   const plan: Record<string, { due: Due[]; skipped: Record<string, number> }> = {};
   for (const k of kinds) {
     const p = planKind(k, now, loaded, { all, canary, quickCheckOn: quickCheckOn(d.env("QUICK_CHECK_ON")) });
     plan[k] = { due: p.due, skipped: p.skipped as Record<string, number> };
   }
+  // B: one plan for both catch-ups (at most one per person per run). Counts only in every response: no addresses, masked or not.
+  const cPlan = planCatchups(now, loaded as CatchupCandidate[], { all, canary, kinds: cKinds });
+  const cSwitch = (k: CatchupKind) => catchupOn(d.env(CATCHUP_SWITCH[k]));
+  const catchupDry = Object.fromEntries(cKinds.map((k) => [k, { switch_on: cSwitch(k), due_count: cPlan.due.filter((x) => x.kind === k).length, skipped: cPlan.skipped[k] }]));
   if (!sendOn) {
     return json({
       success: true, dry_run: true, send_enabled: false, audience: all ? "all" : "canary", canary_count: canary.size, date: now.toISOString(),
       kinds: Object.fromEntries(kinds.map((k) => [k, { due: plan[k].due.map((x) => ({ email: maskEmail(x.email), email_id: x.email_id })), skipped: plan[k].skipped }])),
+      catchup: catchupDry,
     });
   }
   if (!all && canary.size === 0) return json({ success: true, send_enabled: true, audience: "canary", note: "no canary ids set; nothing sent" });
@@ -74,5 +83,21 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       else { r.failed++; try { await d.release(x.user_id, x.email_id); } catch { /* next hourly run retries inside the window */ } }
     }
   }
-  return json({ success: true, send_enabled: true, audience: all ? "all" : "canary", date: now.toISOString(), results: out });
+  const cOut: Record<string, { switch_on: boolean; due: number; sent: number; already: number; failed: number }> = {};
+  for (const k of cKinds) cOut[k] = { switch_on: cSwitch(k), due: cPlan.due.filter((x) => x.kind === k).length, sent: 0, already: 0, failed: 0 };
+  for (const x of cPlan.due) {
+    const r = cOut[x.kind];
+    if (!r.switch_on) continue; // own switch OFF (default): planned and counted, never sent
+    const t = await signUnsubToken(secret, x.user_id, "updates");
+    if (!t) { r.failed++; continue; } // fail closed: no updates-only opt-out link, no email
+    const built = buildCatchupEmail(x, { unsubUrl: `${CATCHUP_CONFIRM_PAGE}?t=${t}`, oneClick: `${UNSUB_BASE}?t=${t}&b=base` }, POSTAL_LINE);
+    try {
+      if (!(await d.claim(x.user_id, x.email_id))) { r.already++; continue; }
+    } catch { r.failed++; continue; }
+    let ok = false;
+    try { ok = await d.send({ from: CATCHUP_FROM.from, replyTo: CATCHUP_FROM.replyTo, to: x.email, subject: built.subject, html: built.html, text: built.text, headers: built.headers }); } catch { ok = false; }
+    if (ok) r.sent++;
+    else { r.failed++; try { await d.release(x.user_id, x.email_id); } catch { /* retried next hourly run inside the window */ } }
+  }
+  return json({ success: true, send_enabled: true, audience: all ? "all" : "canary", date: now.toISOString(), results: out, catchup: cOut });
 }
