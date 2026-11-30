@@ -9,7 +9,9 @@ export const APP_BASE = "https://romrx.io/app";
 export const COPY_SOURCE = { file: "copy/kai-features-update-email-v5.md", sha256: "686010427f5c0021a902f66bfb50e51c5ddead816a0e5a3a567be9fb0acdfe87" } as const;
 
 /** true since the commit that carried Kai v4 (Grant, Nov 30 2026 3:26 PM ET); now Kai v5 (Grant 3:36 PM ET). The send itself still needs FEATURES_UPDATE_SEND=on and the send body. */
-export const COPY_READY = true;
+// Nov 30 2026 3:39 PM ET (Grant): Kai v5 is SUPERSEDED by Grant rewrites v1 (ef8908f8). v5 stays here only as the last wired text;
+// COPY_READY is false again until the rewrite passes Vera and is wired word for word. The handler refuses to send while false.
+export const COPY_READY = false;
 export const COPY = KAI_V5;
 export type Variant = "U1" | "U2" | "U3";
 export const VARIANTS: readonly Variant[] = ["U1", "U2", "U3"];
