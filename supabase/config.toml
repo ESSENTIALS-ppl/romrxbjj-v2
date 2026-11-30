@@ -16,3 +16,7 @@ additional_redirect_urls = ["http://localhost:3000","https://romrxbjj.netlify.ap
 [functions.lifecycle-emails]
 verify_jwt = false
 entrypoint = "./functions/lifecycle-emails/source/index.ts"
+
+[functions.features-update-email]
+verify_jwt = false
+entrypoint = "./functions/features-update-email/source/index.ts"

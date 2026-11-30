@@ -1,0 +1,54 @@
+-- 20261130200100_features_update_email (Jim, Nov 30 2026 2:52 PM ET: draft only). BUILD ONLY. NOT APPLIED.
+-- Requires 20261130_updates_opt_out first (users.updates_opt_out). Apply ONLY via MCP apply_migration after Jim's own yes.
+-- Rollback: 20261130200100_features_update_email.rollback.sql.
+-- 1) public.features_update_recipients(): the one eligibility filter the features-update-email sender reads (service_role only).
+-- 2) public.features_update_call(p_send): posts to the sender with the vault cron secret, the same way public.cron_call_edge does.
+--    p_send false (default) = dry run body {}. p_send true adds {"send":"features_update_20261130"}; the function still sends only
+--    if FEATURES_UPDATE_SEND is exactly "on" and its copy is marked ready.
+
+create or replace function public.features_update_recipients()
+returns table (user_id uuid, email text, full_name text, marketing_opt_out boolean, updates_opt_out boolean)
+language sql
+stable
+security definer
+set search_path to 'pg_catalog', 'public', 'ops', 'auth', 'pg_temp'
+as $$
+  select u.id, u.email, u.full_name, coalesce(u.marketing_opt_out, false), coalesce(u.updates_opt_out, false)
+  from public.users u
+  join auth.users au on au.id = u.id
+  where coalesce(btrim(u.email), '') <> ''
+    and coalesce(u.marketing_opt_out, false) = false
+    and coalesce(u.updates_opt_out, false) = false
+    and au.deleted_at is null
+    and coalesce(au.raw_app_meta_data ->> 'test_fixture', '') <> 'true'
+    and not public.is_test_account(u.email)
+    and not ops.is_excluded_from_metrics(u.id)
+    and left(u.id::text, 8) not in ('7c71e421', '076ce453', 'ebfe4f3d')
+    and not exists (select 1 from public.account_deletion_requests r
+                    where r.user_id = u.id and r.status in ('requested', 'in_progress'))
+    and not exists (select 1 from public.client_feedback f
+                    where f.user_id = u.id and f.metadata ->> 'kind' = 'account_deletion_request')
+  order by u.created_at
+$$;
+revoke all on function public.features_update_recipients() from public, anon, authenticated;
+grant execute on function public.features_update_recipients() to service_role;
+
+create or replace function public.features_update_call(p_send boolean default false)
+returns bigint
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_secret text;
+begin
+  select ds.decrypted_secret into v_secret from vault.decrypted_secrets ds where ds.name = 'cron_webhook_secret';
+  return net.http_post(
+    url := 'https://cqzvqzwwevnflinxgnpp.supabase.co/functions/v1/features-update-email',
+    body := case when p_send then jsonb_build_object('send', 'features_update_20261130') else '{}'::jsonb end,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', coalesce(v_secret, '')),
+    timeout_milliseconds := 120000
+  );
+end;
+$$;
+revoke all on function public.features_update_call(boolean) from public, anon, authenticated, service_role;
