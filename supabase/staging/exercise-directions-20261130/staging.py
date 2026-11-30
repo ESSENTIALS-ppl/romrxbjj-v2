@@ -26,7 +26,7 @@ FIX = {
   '82b5d769': (KTC, '30-60 sec each side', "Grant call 1 / Quinn c: same text as its pair 4b649dfc."),
   '4b649dfc': (KTC, '30-60 sec each side', "Quinn c: pair text (unchanged from the v1 proposal)."),
   '3619e4fa': (None, MCK, 'Grant call 3: dose word for word. Plays as 1 set.'),
-  '044c7c8f': ('CUR', 'CUR', 'Grant call 5: shown row keeps its current wording (cue and dose).'),
+  '044c7c8f': ('CUR+SW', 'CUR', 'Grant call 5: shown row keeps its current wording (cue and dose); Grant 5:37 PM ET: "Switch sides." added as the last step, no other word changed.'),
 }
 # Grant call 3 names the twin 6935f410 too. It is retired from Base (not shown), so this is a Base-only dose override;
 # its cue stays the shared text and BJJ is unaffected.
@@ -54,6 +54,7 @@ for i in sorted(set(i for i, r in A.items() if r['reachable']) | RETIRE):
       cue, dose, why = f
       if cue == 'NECK': o['coaching_cue'] = neck_card(r['cur_cue'])
       elif cue == 'CUR': o['coaching_cue'] = r['cur_cue']
+      elif cue == 'CUR+SW': o['coaching_cue'] = r['cur_cue'] + '\nSwitch sides.'
       elif cue: o['coaching_cue'] = cue
       if dose == 'CUR': o['sets'], o['reps'] = r['sets'], r['reps']
       elif dose: o['sets'], o['reps'] = split(dose)
@@ -62,12 +63,12 @@ for i in sorted(set(i for i, r in A.items() if r['reachable']) | RETIRE):
     dose, why = TWIN_DOSE[i[:8]]
     o['text_override'] = True; o['coaching_cue'] = r['cur_cue'] or None; o['sets'], o['reps'] = split(dose); o['review_note'] = why
   rows.append(o)
-doc = dict(name='base-directions-staging-20261130-v2', scope='ROMRx Base only (Base app + Base ROMBot). BJJ keeps the shared exercises text.',
-           source='AUDIT-20261130-v1 proposals + QUINN-REVIEW-v1 (sha256 '+QUINN_SHA[:8]+') fixes per Grant 5:17 PM ET calls 1-5; neck text per Stacy neck5-final-text-20261103 (sha256 '+STACY_SHA[:8]+')',
+doc = dict(name='base-directions-staging-20261130-v3', scope='ROMRx Base only (Base app + Base ROMBot). BJJ keeps the shared exercises text.',
+           source='AUDIT-20261130-v1 proposals + QUINN-REVIEW-v1 (sha256 '+QUINN_SHA[:8]+') fixes per Grant 5:17 PM ET calls 1-5 and 5:37 PM ET (Hip IR Switch sides); neck text per Stacy neck5-final-text-20261103 (sha256 '+STACY_SHA[:8]+')',
            live_text_md5_at_build='e6ddab91e6a22ad9a2de51d114e94b6b', live_sports_md5_at_build='9162c0af5f5f2fc1fff9e1f0f6dd0627',
            counts=dict(rows=len(rows), text_override=sum(o['text_override'] for o in rows), retired_from_base=sum(not o['in_base_library'] for o in rows),
                        quinn_fixed=sum(bool(o['review_note']) for o in rows)),
            rows=rows)
 s = json.dumps(doc, indent=1, ensure_ascii=False) + '\n'
-open('staging/base-directions-staging-20261130-v2.json', 'w').write(s)
+open('staging/base-directions-staging-20261130-v3.json', 'w').write(s)
 print(doc['counts'], hashlib.sha256(s.encode()).hexdigest()[:12])

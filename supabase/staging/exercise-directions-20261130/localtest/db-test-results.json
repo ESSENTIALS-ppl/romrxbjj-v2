@@ -614,7 +614,7 @@
   },
   "Base user: ROMBot protocol = Base override text, shared text where no override": {
    "ok": true,
-   "detail": "9 moves"
+   "detail": "10 moves"
   },
   "fallback row cff4700b (no Base override) keeps shared text": {
    "ok": true,

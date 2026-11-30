@@ -2,7 +2,7 @@
 import json, hashlib, sys, os
 ID = '20261130230000_base_exercise_directions'
 OUT = sys.argv[1]  # server repo root
-st = json.load(open('staging/base-directions-staging-20261130-v2.json'))
+st = json.load(open('staging/base-directions-staging-20261130-v3.json'))
 viewdef = open('staging/rombot_context-live-viewdef-20261130.sql').read()
 VIEW_MD5 = hashlib.md5(viewdef.encode()).hexdigest()
 fndef = open('staging/persist_protocols_for_assessment-live-20261130.sql').read()
@@ -89,7 +89,7 @@ mig = f"""-- UNAPPLIED. {ID} (Grant 5:09 PM ET + Jim 5:11 PM ET, Nov 30 2026). L
 --   4) public.persist_protocols_for_assessment: for Base assessments only, rows retired from the Base library are not
 --      candidates (today 6 twin pairs tie on richness and the pick depends on row order). Sport assessments unchanged.
 -- Not touched: public.exercises rows, existing protocols rows, the BJJ app.
--- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v2.json (same rows).
+-- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v3.json (same rows).
 
 do $guard$
 declare t text; s text; v text;
@@ -119,7 +119,7 @@ create table public.exercise_base_copy (
   in_base_library boolean not null default true,
   review_status text not null check (review_status in ('PROPOSED', 'PENDING-QUINN', 'APPROVED')),
   review_note text,
-  source text not null default 'base-directions-staging-20261130-v2',
+  source text not null default 'base-directions-staging-20261130-v3',
   updated_at timestamptz not null default now(),
   check (text_override or (coaching_cue is null and sets is null and reps is null))
 );
@@ -190,7 +190,7 @@ os.makedirs(f'{OUT}/supabase/staging/exercise-directions-20261130', exist_ok=Tru
 os.makedirs(f'{OUT}/supabase/backups/exercise-directions-20261130', exist_ok=True)
 open(f'{OUT}/supabase/unapplied/{ID}.sql', 'w').write(mig)
 open(f'{OUT}/supabase/unapplied/{ID}.revert.sql', 'w').write(rev)
-open(f'{OUT}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v2.json', 'w').write(open('staging/base-directions-staging-20261130-v2.json').read())
+open(f'{OUT}/supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v3.json', 'w').write(open('staging/base-directions-staging-20261130-v3.json').read())
 # full backup of current rows (all 12 columns) + the live rombot_context view
 rows = {r['id']: r for r in json.load(open('rows-annotated.json'))}
 extra = {x['id']: x for x in json.load(open('extra-cols.json'))}

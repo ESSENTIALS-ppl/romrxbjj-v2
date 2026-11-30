@@ -13,7 +13,7 @@
 --   4) public.persist_protocols_for_assessment: for Base assessments only, rows retired from the Base library are not
 --      candidates (today 6 twin pairs tie on richness and the pick depends on row order). Sport assessments unchanged.
 -- Not touched: public.exercises rows, existing protocols rows, the BJJ app.
--- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v2.json (same rows).
+-- Source: supabase/staging/exercise-directions-20261130/base-directions-staging-20261130-v3.json (same rows).
 
 do $guard$
 declare t text; s text; v text;
@@ -43,7 +43,7 @@ create table public.exercise_base_copy (
   in_base_library boolean not null default true,
   review_status text not null check (review_status in ('PROPOSED', 'PENDING-QUINN', 'APPROVED')),
   review_note text,
-  source text not null default 'base-directions-staging-20261130-v2',
+  source text not null default 'base-directions-staging-20261130-v3',
   updated_at timestamptz not null default now(),
   check (text_override or (coaching_cue is null and sets is null and reps is null))
 );
@@ -57,7 +57,8 @@ insert into public.exercise_base_copy (exercise_id, text_override, coaching_cue,
   ('026710a8-574c-47ee-905b-8f68aaa35d87', true, $t$1. Lie on your back and cross one ankle over the other thigh, near the knee.
 2. Keep your head and shoulders relaxed and pull the bottom thigh toward your chest, then hold the stretch.
 3. Switch sides.$t$, null, $t$2-3 sets x 30-60 sec each side$t$, true, 'PROPOSED', null),
-  ('044c7c8f-edaf-44e1-a965-795da3218a6b', true, $t$Start on your hands and knees with a band at one ankle, anchored to the side. Turn your foot out against the band so your hip turns in. Return slowly.$t$, null, $t$10 reps each side$t$, true, 'PROPOSED', $t$Grant call 5: shown row keeps its current wording (cue and dose).$t$),
+  ('044c7c8f-edaf-44e1-a965-795da3218a6b', true, $t$Start on your hands and knees with a band at one ankle, anchored to the side. Turn your foot out against the band so your hip turns in. Return slowly.
+Switch sides.$t$, null, $t$10 reps each side$t$, true, 'PROPOSED', $t$Grant call 5: shown row keeps its current wording (cue and dose); Grant 5:37 PM ET: "Switch sides." added as the last step, no other word changed.$t$),
   ('05109bc5-7177-42bc-b7d3-d51b79fa8417', true, $t$1. Lie face down with your arms overhead in a Y shape and your thumbs up.
 2. Draw your shoulder blades down and lift your arms off the floor.
 3. Lower slowly.$t$, 3, $t$10-12 reps$t$, true, 'PROPOSED', null),
