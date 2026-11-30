@@ -11,6 +11,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type CandidateRow, formatUsd, formatUsdYear, maskEmail, planReminders, renewalSendRow, sendEnabled } from "./logic.ts";
+import { loadFamilyCompIds } from "../_shared/family_comp.ts";
 import { type Brand, brandFor, buildBaseEmail, buildBaseText, buildEmail, subjectFor, buildFirstChargeEmail, buildFirstChargeText, cardPhrase, firstChargeSubject } from "./email.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -70,12 +71,15 @@ Deno.serve(async (req: Request) => {
     .eq("base_status", "active").not("base_stripe_subscription_id", "is", null);
   if (error) return json({ success: false, error: error.message });
 
+  const comps = await loadFamilyCompIds(supabase);
+  if (!comps.ok) return json({ success: false, error: comps.reason });
+
   const rows: CandidateRow[] = [];
   for (const u of users ?? []) {
     const { data: isTest } = await supabase.rpc("is_test_account", { p_email: u.email });
     const { data: consents } = await supabase.from("billing_consents")
       .select("stripe_subscription_id, trial_end, amounts, offer").eq("user_id", u.id);
-    rows.push({ ...u, is_test: isTest === true, consents: consents ?? [] } as CandidateRow);
+    rows.push({ ...u, is_test: isTest === true, family_comp: comps.ids.has(u.id), consents: consents ?? [] } as CandidateRow);
   }
   const { due, skipped } = planReminders(rows, now);
   const results: Record<string, { sent: number; skipped: number; errors: string[] }> = {};

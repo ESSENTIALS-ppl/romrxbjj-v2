@@ -30,6 +30,7 @@ export interface CandidateRow {
   subscription_expiry?: string | null; // legacy pack expiry
   stripe_subscription_id?: string | null; // legacy pack Stripe subscription
   is_test: boolean; // public.is_test_account(email)
+  family_comp?: boolean; // public.family_comp active grant, keyed by user_id
   consents: { stripe_subscription_id: string | null; trial_end: string | null; amounts: number[] | null; offer: string }[];
 }
 
@@ -113,6 +114,7 @@ export function legacyReason(row: CandidateRow): string | null {
 }
 
 export function eligible(row: CandidateRow): string | null {
+  if (row.family_comp) return "family_comp";
   const legacy = legacyReason(row);
   if (legacy) return legacy; // checked first, before any Base field
   if (row.base_status !== "active") return "base_not_active";
