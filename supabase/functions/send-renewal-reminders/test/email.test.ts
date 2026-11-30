@@ -19,7 +19,7 @@ Deno.test("14-day first-charge subject and text (Mar 1, same template as 45/30/2
   const expected = [
     "Hi Alex,",
     "",
-    "Your ROMRx Base beta launch trial period ends on March 1, 2027, and your plan starts automatically. We will charge the card on file $60 for one year of ROMRx Base. It renews every year at $60 until you cancel.",
+    "Your ROMRx Base beta launch trial period ends on March 1, 2027, and your plan starts automatically. We will charge the card on file $60 for one year of ROMRx Base. Then $60, billed annually, until you cancel.",
     "",
     'Want to stop it? Cancel online anytime before March 1, 2027: https://romrx.io/app/dashboard/settings. You can also email hello@romrx.io with the subject "Cancel."',
     "",
