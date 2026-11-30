@@ -1,4 +1,4 @@
-# ROMRx features update email, Grant rewrite v3 (= grant v2 e5ac7797 with the footer link words "Unsubscribe or adjust email settings here", Grant 3:48 PM ET). DRAFT ONLY, nothing sends until Jim approves final text.
+# ROMRx features update email, Grant rewrite v4 (= grant v3 dffeb8a1 with the sessions bullet ending "then follow along with a timer.", Jim 3:57 PM ET via Grant). DRAFT ONLY, nothing sends until Jim approves final text.
 
 Source: /workspace/research/auto-emails/grant-rewrites-v1.md sha256 ef8908f8707e0384af99c9a35565d81d6fd25406a7234d0b07388df26b34f244, EMAIL 5.
 Changes (Grant, Nov 30 2026 3:44 PM ET): (1) U1/U2 phone line; (2) U3 price line = live sentence, then the cancel line; (3) U2 = U1 with the price line just before "Turn on plan day emails:"; (4) the settings link counts as the single link in U1/U2; footer = "Adjust email settings here" plus the postal line in every version. v3 (Grant 3:48 PM ET): footer words are "Unsubscribe or adjust email settings here", link on the whole phrase, then the postal line, identical in U1/U2/U3.
@@ -19,7 +19,7 @@ We've been busy! Here's what's new in ROMRx Base:
 - Phone notifications: plan day and retest nudges, right on your phone. On iPhone, add ROMRx to your home screen first.
 - Add to my calendar: your daily session and your next retest date, on your calendar. Retests are every 6 weeks.
 - My Body: see where you started next to where you are now, area by area.
-- Sessions your way: pick Quick, Standard or Full, then follow along with a timer and a switch sides cue.
+- Sessions your way: pick Quick, Standard or Full, then follow along with a timer.
 - ROMBot, your helper, now knows today's session and your latest body score.
 
 Turn on plan day emails: https://romrx.io/app/dashboard/settings
@@ -40,7 +40,7 @@ We've been busy! Here's what's new in ROMRx Base:
 - Phone notifications: plan day and retest nudges, right on your phone. On iPhone, add ROMRx to your home screen first.
 - Add to my calendar: your daily session and your next retest date, on your calendar. Retests are every 6 weeks.
 - My Body: see where you started next to where you are now, area by area.
-- Sessions your way: pick Quick, Standard or Full, then follow along with a timer and a switch sides cue.
+- Sessions your way: pick Quick, Standard or Full, then follow along with a timer.
 - ROMBot, your helper, now knows today's session and your latest body score.
 
 ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
