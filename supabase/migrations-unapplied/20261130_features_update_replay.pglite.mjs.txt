@@ -11,7 +11,7 @@ create role anon; create role authenticated; create role service_role;
 create schema auth; create schema ops; create schema vault; create schema net;
 create table auth.users (id uuid primary key, email text, deleted_at timestamptz, raw_app_meta_data jsonb default '{}');
 create table public.users (id uuid primary key references auth.users(id), email text, full_name text, marketing_opt_out boolean default false,
-  base_status text, active_sport text, created_at timestamptz default now());
+  base_status text, active_sport text, created_at timestamptz default now(), grandfathered_at timestamptz, base_stripe_subscription_id text);
 create table ops.internal_accounts (user_id uuid primary key);
 create table public.account_deletion_requests (id serial, user_id uuid, status text);
 create table public.client_feedback (id serial, user_id uuid, metadata jsonb);
@@ -69,6 +69,13 @@ check('profiles grants unchanged by migration', JSON.stringify(grantsAfter)===JS
 await db.query(`update public.users set updates_opt_out=true where id=$1`, [u('aaaaaab3')])
 const got = (await q(`select left(user_id::text,8) p from public.features_update_recipients()`)).map(r=>r.p).sort()
 check('recipients = exactly the 2 real users', JSON.stringify(got)===JSON.stringify(['aaaaaaa1','aaaaaaa2']), got)
+await db.query(`update public.users set grandfathered_at=now(), base_status='active' where id=$1`, [u('aaaaaaa1')])
+await db.query(`update public.users set base_stripe_subscription_id='sub_x', base_status='active' where id=$1`, [u('aaaaaaa2')])
+const v1 = (await q(`select left(user_id::text,8) p, variant from public.features_update_recipients() order by 1`)).map(r=>`${r.p}:${r.variant}`)
+await db.query(`update public.users set grandfathered_at=null, base_stripe_subscription_id=null, base_status='inactive' where id=$1`, [u('aaaaaaa1')])
+await db.query(`update public.users set base_stripe_subscription_id=null, base_status='trialing' where id=$1`, [u('aaaaaaa2')])
+const v2 = (await q(`select left(user_id::text,8) p, variant from public.features_update_recipients() order by 1`)).map(r=>`${r.p}:${r.variant}`)
+check('variant: U1 legacy, U2 card, U3 inactive, null otherwise', JSON.stringify(v1)==='["aaaaaaa1:U1","aaaaaaa2:U2"]' && JSON.stringify(v2)==='["aaaaaaa1:U3","aaaaaaa2:null"]', JSON.stringify({v1,v2}))
 const fx = await q(`select has_function_privilege('anon','public.features_update_recipients()','execute') a, has_function_privilege('authenticated','public.features_update_recipients()','execute') b, has_function_privilege('service_role','public.features_update_recipients()','execute') c, has_function_privilege('anon','public.features_update_call(boolean)','execute') d, has_function_privilege('authenticated','public.features_update_call(boolean)','execute') e`)
 check('recipients: service_role only; call: not anon/authenticated', !fx[0].a && !fx[0].b && fx[0].c && !fx[0].d && !fx[0].e, JSON.stringify(fx))
 await q(`select public.features_update_call()`); await q(`select public.features_update_call(true)`)

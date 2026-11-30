@@ -7,13 +7,19 @@
 --    if FEATURES_UPDATE_SEND is exactly "on" and its copy is marked ready.
 
 create or replace function public.features_update_recipients()
-returns table (user_id uuid, email text, full_name text, marketing_opt_out boolean, updates_opt_out boolean)
+returns table (user_id uuid, email text, full_name text, marketing_opt_out boolean, updates_opt_out boolean, variant text)
 language sql
 stable
 security definer
 set search_path to 'pg_catalog', 'public', 'ops', 'auth', 'pg_temp'
 as $$
-  select u.id, u.email, u.full_name, coalesce(u.marketing_opt_out, false), coalesce(u.updates_opt_out, false)
+  -- variant (Kai v4 groups): U1 legacy free beta (grandfathered_at set); U2 Base with a card (Base Stripe subscription, active);
+  -- U3 signed up, never unlocked Base (base_status inactive). Anything else returns null and the sender skips it (no_variant).
+  select u.id, u.email, u.full_name, coalesce(u.marketing_opt_out, false), coalesce(u.updates_opt_out, false),
+         case when u.grandfathered_at is not null then 'U1'
+              when u.base_stripe_subscription_id is not null and u.base_status = 'active' then 'U2'
+              when u.base_status = 'inactive' then 'U3'
+         end
   from public.users u
   join auth.users au on au.id = u.id
   where coalesce(btrim(u.email), '') <> ''
