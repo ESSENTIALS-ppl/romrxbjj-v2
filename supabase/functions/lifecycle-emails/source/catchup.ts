@@ -22,6 +22,7 @@ import {
   type Candidate, explicitOn, firstName, inSendWindow, type Kind, LAPSED_DAYS, LAPSED_GRACE_DAYS, lastActivityLocalDate, localParts,
   reminderHour, RETEST_DAYS, RETEST_GRACE_DAYS, ymdAdd,
 } from "./logic.ts";
+import { BASE_CONFIRM_PAGE, updatesBlocked } from "../_shared/updates_optout.ts";
 
 export type CatchupKind = "retest_overdue" | "long_lapsed";
 export const CATCHUP_KINDS: readonly CatchupKind[] = ["retest_overdue", "long_lapsed"]; // order = priority
@@ -47,7 +48,7 @@ export interface SendRow { email_id: string; sent_at: string; }
 export interface CatchupFacts {
   base_status?: string | null;
   is_test?: boolean | null;          // public.is_test_account(email); null/undefined = unknown = skip
-  updates_opt_out?: boolean | null;  // users.updates_opt_out (migration 20261130200000); null/undefined = unread = skip
+  updates_opt_out?: boolean | null;  // users.updates_opt_out (shared migration 20261130_updates_opt_out); null/undefined = unread = skip
   history?: SendRow[] | null;        // this user's email_sends rows that matter (catch-up, win-back, lc-retest-*, lc-lapsed-*); null = unread = skip
 }
 export type CatchupCandidate = Candidate & CatchupFacts;
@@ -103,7 +104,7 @@ export function planCatchups(now: Date, cands: CatchupCandidate[], opts: { all: 
       if (c.deletion_requested) { skip("deletion_requested"); continue; }
       if (!c.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) { skip("no_email"); continue; }
       if (c.is_test !== false || TEST_ID_PREFIXES.some((p) => c.user_id.toLowerCase().startsWith(p))) { skip("test_account"); continue; }
-      if (c.updates_opt_out === true) { skip("updates_opt_out"); continue; }
+      if (updatesBlocked({ updates_opt_out: c.updates_opt_out })) { skip("updates_opt_out"); continue; } // shared rule (marketing checked above)
       if (c.updates_opt_out !== false) { skip("updates_unknown"); continue; }
       if (!Array.isArray(c.history)) { skip("history_unknown"); continue; }
       if (c.base_status !== "active") { skip("not_base_active"); continue; }
@@ -144,7 +145,7 @@ export function planCatchups(now: Date, cands: CatchupCandidate[], opts: { all: 
 // NOT SENT. Jim must see all four reminder emails before any goes out.
 export const CATCHUP_FROM = { from: "ROMRx <hello@romrx.io>", replyTo: "hello@romrx.io" } as const;
 export const CATCHUP_SETTINGS_URL = "https://romrx.io/app/dashboard/settings";
-export const CATCHUP_CONFIRM_PAGE = "https://romrx.io/app/unsubscribe";
+export const CATCHUP_CONFIRM_PAGE = BASE_CONFIRM_PAGE; // shared contract: https://romrx.io/app/unsubscribe
 export const CATCHUP_COPY: Readonly<Record<CatchupKind, { subject: string; preview: string; body: readonly string[] }>> = {
   retest_overdue: {
     subject: "Your 6-week retest is due",

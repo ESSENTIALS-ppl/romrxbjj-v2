@@ -264,3 +264,14 @@ Deno.test("v15 retest: preview, why line and off label name the live Check remin
     assertFalse(/Retest reminders|check-in/.test(e.html + e.text), key);
   }
 });
+
+// ---------- shared contract (7ee710c): bundled copies match the canonical _shared files; column name ----------
+import { UPDATES_OPT_OUT_COLUMN, UPDATES_OPT_OUT_TABLE, UPDATES_SCOPE } from "../_shared/updates_optout.ts";
+Deno.test("shared contract: lifecycle-emails bundles byte-identical unsub_token.ts and updates_optout.ts; users.updates_opt_out, scope updates", async () => {
+  for (const f of ["unsub_token.ts", "updates_optout.ts"]) {
+    assertEquals(await Deno.readTextFile(new URL(`../_shared/${f}`, import.meta.url)), await Deno.readTextFile(new URL(`../../_shared/${f}`, import.meta.url)), f);
+  }
+  assertEquals([UPDATES_OPT_OUT_TABLE, UPDATES_OPT_OUT_COLUMN, UPDATES_SCOPE], ["users", "updates_opt_out", "updates"]);
+  const idx = await Deno.readTextFile(new URL("../source/index.ts", import.meta.url));
+  assert(idx.includes("sb.from(UPDATES_OPT_OUT_TABLE).select(UPDATES_OPT_OUT_COLUMN)"));
+});

@@ -8,6 +8,7 @@ import { explicitOn, type Candidate, type Kind } from "./logic.ts";
 import { appScore, latestTwoFull } from "./score.ts";
 import { deletionRequested } from "./deletion.ts";
 import type { SendRow } from "./catchup.ts";
+import { UPDATES_OPT_OUT_COLUMN, UPDATES_OPT_OUT_TABLE } from "../_shared/updates_optout.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -60,9 +61,10 @@ async function load(kinds: Kind[]): Promise<Candidate[]> {
         const { data: t, error: tErr } = await sb.rpc("is_test_account", { p_email: u.email });
         if (!tErr && typeof t === "boolean") cf.is_test = t;
       } catch { cf.is_test = null; }
-      try { // users.updates_opt_out exists only after migration 20261130200000 (shared updates-only unsubscribe). Missing column = unread.
-        const { data: uo, error: uoErr } = await sb.from("users").select("updates_opt_out").eq("id", p.user_id).maybeSingle();
-        if (!uoErr && uo && typeof (uo as Record<string, unknown>).updates_opt_out === "boolean") cf.updates_opt_out = (uo as Record<string, boolean>).updates_opt_out;
+      try { // users.updates_opt_out exists only after the shared migration 20261130_updates_opt_out. Missing column = unread.
+        const { data: uo, error: uoErr } = await sb.from(UPDATES_OPT_OUT_TABLE).select(UPDATES_OPT_OUT_COLUMN).eq("id", p.user_id).maybeSingle();
+        const v = uo ? (uo as Record<string, unknown>)[UPDATES_OPT_OUT_COLUMN] : undefined;
+        if (!uoErr && typeof v === "boolean") cf.updates_opt_out = v;
       } catch { cf.updates_opt_out = null; }
       try {
         const { data: h, error: hErr } = await sb.from("email_sends").select("email_id, sent_at").eq("user_id", p.user_id)

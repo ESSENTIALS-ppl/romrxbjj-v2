@@ -5,7 +5,8 @@ import { audienceAll, type Candidate, type Due, flagOn, KINDS, type Kind, maskEm
 import { brandFor, buildEmail } from "./email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { signUnsubToken, type UnsubScope } from "../_shared/unsub_token.ts";
-import { buildCatchupEmail, CATCHUP_CONFIRM_PAGE, CATCHUP_FROM, CATCHUP_KINDS, CATCHUP_SWITCH, type CatchupCandidate, type CatchupKind, catchupOn, planCatchups } from "./catchup.ts";
+import { mintUpdatesToken, updatesLinks } from "../_shared/updates_optout.ts";
+import { buildCatchupEmail, CATCHUP_FROM, CATCHUP_KINDS, CATCHUP_SWITCH, type CatchupCandidate, type CatchupKind, catchupOn, planCatchups } from "./catchup.ts";
 
 export interface Deps {
   env: (k: string) => string | undefined;
@@ -88,9 +89,10 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   for (const x of cPlan.due) {
     const r = cOut[x.kind];
     if (!r.switch_on) continue; // own switch OFF (default): planned and counted, never sent
-    const t = await signUnsubToken(secret, x.user_id, "updates");
+    const t = await mintUpdatesToken(secret, x.user_id); // shared contract (_shared/updates_optout.ts)
     if (!t) { r.failed++; continue; } // fail closed: no updates-only opt-out link, no email
-    const built = buildCatchupEmail(x, { unsubUrl: `${CATCHUP_CONFIRM_PAGE}?t=${t}`, oneClick: `${UNSUB_BASE}?t=${t}&b=base` }, POSTAL_LINE);
+    const l = updatesLinks(t);
+    const built = buildCatchupEmail(x, { unsubUrl: l.off, oneClick: l.oneClick }, POSTAL_LINE);
     try {
       if (!(await d.claim(x.user_id, x.email_id))) { r.already++; continue; }
     } catch { r.failed++; continue; }
