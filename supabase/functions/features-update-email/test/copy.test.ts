@@ -55,7 +55,7 @@ Deno.test("handler: picks the variant per person, reports counts by variant, ski
     env: (k) => ({ FEATURES_UPDATE_SEND: "on", UNSUBSCRIBE_HMAC_SECRET: "s".repeat(40) } as Record<string, string>)[k],
     cronOk: () => Promise.resolve(true), load: () => Promise.resolve([rec(1, "U1"), rec(2, "U2"), rec(3, "U3"), rec(4, null), rec(5, "U9")]),
     isTest: () => Promise.resolve(false), deletionRequested: () => Promise.resolve(false), claim: () => Promise.resolve(true), release: () => Promise.resolve(),
-    send: (p) => { sent.push(p); return Promise.resolve(true); }, sleep: () => Promise.resolve(),
+    send: (p) => { sent.push(p); return Promise.resolve(true); }, sleep: () => Promise.resolve(), copyReadyForTest: true,
   };
   const dry = await (await handle(new Request("https://x.test/f", { method: "POST", body: "{}" }), d)).json();
   assertEquals(dry.by_variant, { U1: 1, U2: 1, U3: 1 }); assertEquals(dry.skipped, { no_variant: 2 }); assertEquals(dry.blockers, ["no_send_body"]);
