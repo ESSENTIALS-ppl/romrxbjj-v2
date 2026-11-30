@@ -1,0 +1,345 @@
+{
+ "moves": [
+  "3619e4fa-990e-488e-9342-aa275c5ecdc9",
+  "95482802-8970-421e-91d2-c82c193a1929",
+  "52c4c698-a3c2-45c7-90b1-f6fe4e72f2fc",
+  "7aaaa144-4bda-46c2-947b-4977af8eee32",
+  "044c7c8f-edaf-44e1-a965-795da3218a6b",
+  "8c7c4582-1ae9-44c9-a971-40629812bad5",
+  "3735b7f4-05f0-471a-b8bb-b3a503142016",
+  "cff4700b-482f-4dad-8412-638860abf23c",
+  "6935f410-5661-47d6-ad85-45e1c94629b8"
+ ],
+ "base_before": [
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 1,
+   "reps": "10 reps per session daily (every 2 hrs if rehabbing)",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_ext",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  },
+  {
+   "cue": "Banded Lateral Neck Flexion\n\nPurpose: A slow side tilt of the head against a light band.\n\nDose: 3 sets x 10 reps each side\n\nSteps:\n1. Anchor a light band at head height, or have a partner hold one end at head height. Check that the anchor is secure, or that your partner holds the band still and does not pull.\n2. Sit or stand tall with one side facing the anchor. Hold the band against the side of your head with one hand, with only a little tension.\n3. Keep your shoulders level. Slowly tilt your head away from the anchor against the band, only a short way and only as far as feels comfortable. Do not force the end of the movement.\n4. Return slowly to the start.\n5. Do all reps. Then turn around so your other side faces the anchor, and repeat.\n\nStop if you feel pain, numbness, tingling, dizziness, blurred or double vision, a new headache, or trouble speaking or swallowing. If it does not go away, see a doctor. If you think it is an emergency, call 911.\n\nGeneral exercise information, not medical advice.",
+   "rank": 2,
+   "reps": "10 reps each side",
+   "sets": 3,
+   "type": "resistance",
+   "joint": "cervical_lateral_flexion",
+   "exercise": "Banded Lateral Neck Flexion"
+  },
+  {
+   "cue": "Sit on a bench with your feet wide. Roll your spine down slowly one section at a time, starting with your chin. Roll back up the same way.",
+   "rank": 3,
+   "reps": null,
+   "sets": 3,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Seated Jefferson Curl (Bodyweight)"
+  },
+  {
+   "cue": "Lie on your side with the roller under the outside of your hip. Roll slowly from the hip to mid-thigh, turning a little toward the front.",
+   "rank": 4,
+   "reps": "60-90 sec each side",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "hip_ir",
+   "exercise": "TFL/Lateral Hip Foam Roll"
+  },
+  {
+   "cue": "Start on your hands and knees with a band at one ankle, anchored to the side. Turn your foot out against the band so your hip turns in. Return slowly.",
+   "rank": 5,
+   "reps": "10 reps each side",
+   "sets": null,
+   "type": "resistance",
+   "joint": "hip_ir",
+   "exercise": "Quadruped Band-Assisted Hip IR Mobilization"
+  },
+  {
+   "cue": "Start on your hands and knees. Breathe out and round your back toward the ceiling, then breathe in and let your back arch. Move slowly between the two.",
+   "rank": 6,
+   "reps": null,
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Cat-Cow (Spinal Flexion/Extension)"
+  },
+  {
+   "cue": "Sit tall and hold your collarbone down with one hand. Turn your head away from that side and tilt your chin up a little. Hold, then switch sides. Stop if you feel pain, numbness, or tingling.",
+   "rank": 7,
+   "reps": "30 sec each side",
+   "sets": 3,
+   "type": "stretch",
+   "joint": "cervical_extension",
+   "exercise": "SCM (Sternocleidomastoid) Stretch"
+  },
+  {
+   "cue": "Sit with a roller under one calf and cross the other leg on top. Roll slowly from just above the ankle to just below the knee. Switch legs.",
+   "rank": 8,
+   "reps": "30-60 sec per leg",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "ankle_df",
+   "exercise": "Calf Foam Roll"
+  },
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 9,
+   "reps": "10",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_extension",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  }
+ ],
+ "base_after": [
+  {
+   "cue": "1. Lie face down with your hands under your shoulders.\n2. Keep your hips and legs relaxed on the floor.\n3. Press your chest up with your arms, then lower slowly.",
+   "rank": 1,
+   "reps": "10 reps, can repeat every 2 hours if rehabbing",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_ext",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  },
+  {
+   "cue": "Purpose: A slow side tilt of the head against a light band.\n\nSteps:\n1. Anchor a light band at head height, or have a partner hold one end at head height. Check that the anchor is secure, or that your partner holds the band still and does not pull.\n2. Sit or stand tall with one side facing the anchor. Hold the band against the side of your head with one hand, with only a little tension.\n3. Keep your shoulders level. Slowly tilt your head away from the anchor against the band, only a short way and only as far as feels comfortable. Do not force the end of the movement.\n4. Return slowly to the start.\n5. Do all reps. Then turn around so your other side faces the anchor, and repeat.\n\nStop if you feel pain, numbness, tingling, dizziness, blurred or double vision, a new headache, or trouble speaking or swallowing. If it does not go away, see a doctor. If you think it is an emergency, call 911.\n\nGeneral exercise information, not medical advice.",
+   "rank": 2,
+   "reps": "10 reps each side",
+   "sets": 3,
+   "type": "resistance",
+   "joint": "cervical_lateral_flexion",
+   "exercise": "Banded Lateral Neck Flexion"
+  },
+  {
+   "cue": "1. Sit on a bench with your feet wide.\n2. Starting with your chin, roll your spine down slowly, one section at a time.\n3. Roll back up the same way.",
+   "rank": 3,
+   "reps": "5-8 slow reps",
+   "sets": 3,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Seated Jefferson Curl (Bodyweight)"
+  },
+  {
+   "cue": "1. Lie on your side with the roller under the outside of your hip.\n2. Roll slowly from the hip to mid-thigh.\n3. Turn your body a little forward or back to reach different angles.\n4. Switch sides.",
+   "rank": 4,
+   "reps": "60-90 sec each side",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "hip_ir",
+   "exercise": "TFL/Lateral Hip Foam Roll"
+  },
+  {
+   "cue": "Start on your hands and knees with a band at one ankle, anchored to the side. Turn your foot out against the band so your hip turns in. Return slowly.",
+   "rank": 5,
+   "reps": "10 reps each side",
+   "sets": null,
+   "type": "resistance",
+   "joint": "hip_ir",
+   "exercise": "Quadruped Band-Assisted Hip IR Mobilization"
+  },
+  {
+   "cue": "1. Start on your hands and knees.\n2. Breathe out and round your back toward the ceiling.\n3. Breathe in and let your back arch.\n4. Move slowly between the two.",
+   "rank": 6,
+   "reps": "10-15 reps",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Cat-Cow (Spinal Flexion/Extension)"
+  },
+  {
+   "cue": "1. Sit tall and hold your collarbone down with one hand.\n2. Turn your head away from that side and tilt your chin up a little, then hold the stretch.\n3. Switch sides.\n\nStop if you feel pain, numbness, or tingling.",
+   "rank": 7,
+   "reps": "30 sec each side",
+   "sets": 3,
+   "type": "stretch",
+   "joint": "cervical_extension",
+   "exercise": "SCM (Sternocleidomastoid) Stretch"
+  },
+  {
+   "cue": "Sit with a roller under one calf and cross the other leg on top. Roll slowly from just above the ankle to just below the knee. Switch legs.",
+   "rank": 8,
+   "reps": "30-60 sec per leg",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "ankle_df",
+   "exercise": "Calf Foam Roll"
+  },
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 9,
+   "reps": "10 reps, can repeat every 2 hours if rehabbing",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_extension",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  }
+ ],
+ "bjj_before": [
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 1,
+   "reps": "10 reps per session daily (every 2 hrs if rehabbing)",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_ext",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  },
+  {
+   "cue": "Banded Lateral Neck Flexion\n\nPurpose: A slow side tilt of the head against a light band.\n\nDose: 3 sets x 10 reps each side\n\nSteps:\n1. Anchor a light band at head height, or have a partner hold one end at head height. Check that the anchor is secure, or that your partner holds the band still and does not pull.\n2. Sit or stand tall with one side facing the anchor. Hold the band against the side of your head with one hand, with only a little tension.\n3. Keep your shoulders level. Slowly tilt your head away from the anchor against the band, only a short way and only as far as feels comfortable. Do not force the end of the movement.\n4. Return slowly to the start.\n5. Do all reps. Then turn around so your other side faces the anchor, and repeat.\n\nStop if you feel pain, numbness, tingling, dizziness, blurred or double vision, a new headache, or trouble speaking or swallowing. If it does not go away, see a doctor. If you think it is an emergency, call 911.\n\nGeneral exercise information, not medical advice.",
+   "rank": 2,
+   "reps": "10 reps each side",
+   "sets": 3,
+   "type": "resistance",
+   "joint": "cervical_lateral_flexion",
+   "exercise": "Banded Lateral Neck Flexion"
+  },
+  {
+   "cue": "Sit on a bench with your feet wide. Roll your spine down slowly one section at a time, starting with your chin. Roll back up the same way.",
+   "rank": 3,
+   "reps": null,
+   "sets": 3,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Seated Jefferson Curl (Bodyweight)"
+  },
+  {
+   "cue": "Lie on your side with the roller under the outside of your hip. Roll slowly from the hip to mid-thigh, turning a little toward the front.",
+   "rank": 4,
+   "reps": "60-90 sec each side",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "hip_ir",
+   "exercise": "TFL/Lateral Hip Foam Roll"
+  },
+  {
+   "cue": "Start on your hands and knees with a band at one ankle, anchored to the side. Turn your foot out against the band so your hip turns in. Return slowly.",
+   "rank": 5,
+   "reps": "10 reps each side",
+   "sets": null,
+   "type": "resistance",
+   "joint": "hip_ir",
+   "exercise": "Quadruped Band-Assisted Hip IR Mobilization"
+  },
+  {
+   "cue": "Start on your hands and knees. Breathe out and round your back toward the ceiling, then breathe in and let your back arch. Move slowly between the two.",
+   "rank": 6,
+   "reps": null,
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Cat-Cow (Spinal Flexion/Extension)"
+  },
+  {
+   "cue": "Sit tall and hold your collarbone down with one hand. Turn your head away from that side and tilt your chin up a little. Hold, then switch sides. Stop if you feel pain, numbness, or tingling.",
+   "rank": 7,
+   "reps": "30 sec each side",
+   "sets": 3,
+   "type": "stretch",
+   "joint": "cervical_extension",
+   "exercise": "SCM (Sternocleidomastoid) Stretch"
+  },
+  {
+   "cue": "Sit with a roller under one calf and cross the other leg on top. Roll slowly from just above the ankle to just below the knee. Switch legs.",
+   "rank": 8,
+   "reps": "30-60 sec per leg",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "ankle_df",
+   "exercise": "Calf Foam Roll"
+  },
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 9,
+   "reps": "10",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_extension",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  }
+ ],
+ "bjj_after": [
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 1,
+   "reps": "10 reps per session daily (every 2 hrs if rehabbing)",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_ext",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  },
+  {
+   "cue": "Banded Lateral Neck Flexion\n\nPurpose: A slow side tilt of the head against a light band.\n\nDose: 3 sets x 10 reps each side\n\nSteps:\n1. Anchor a light band at head height, or have a partner hold one end at head height. Check that the anchor is secure, or that your partner holds the band still and does not pull.\n2. Sit or stand tall with one side facing the anchor. Hold the band against the side of your head with one hand, with only a little tension.\n3. Keep your shoulders level. Slowly tilt your head away from the anchor against the band, only a short way and only as far as feels comfortable. Do not force the end of the movement.\n4. Return slowly to the start.\n5. Do all reps. Then turn around so your other side faces the anchor, and repeat.\n\nStop if you feel pain, numbness, tingling, dizziness, blurred or double vision, a new headache, or trouble speaking or swallowing. If it does not go away, see a doctor. If you think it is an emergency, call 911.\n\nGeneral exercise information, not medical advice.",
+   "rank": 2,
+   "reps": "10 reps each side",
+   "sets": 3,
+   "type": "resistance",
+   "joint": "cervical_lateral_flexion",
+   "exercise": "Banded Lateral Neck Flexion"
+  },
+  {
+   "cue": "Sit on a bench with your feet wide. Roll your spine down slowly one section at a time, starting with your chin. Roll back up the same way.",
+   "rank": 3,
+   "reps": null,
+   "sets": 3,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Seated Jefferson Curl (Bodyweight)"
+  },
+  {
+   "cue": "Lie on your side with the roller under the outside of your hip. Roll slowly from the hip to mid-thigh, turning a little toward the front.",
+   "rank": 4,
+   "reps": "60-90 sec each side",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "hip_ir",
+   "exercise": "TFL/Lateral Hip Foam Roll"
+  },
+  {
+   "cue": "Start on your hands and knees with a band at one ankle, anchored to the side. Turn your foot out against the band so your hip turns in. Return slowly.",
+   "rank": 5,
+   "reps": "10 reps each side",
+   "sets": null,
+   "type": "resistance",
+   "joint": "hip_ir",
+   "exercise": "Quadruped Band-Assisted Hip IR Mobilization"
+  },
+  {
+   "cue": "Start on your hands and knees. Breathe out and round your back toward the ceiling, then breathe in and let your back arch. Move slowly between the two.",
+   "rank": 6,
+   "reps": null,
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_flexion",
+   "exercise": "Cat-Cow (Spinal Flexion/Extension)"
+  },
+  {
+   "cue": "Sit tall and hold your collarbone down with one hand. Turn your head away from that side and tilt your chin up a little. Hold, then switch sides. Stop if you feel pain, numbness, or tingling.",
+   "rank": 7,
+   "reps": "30 sec each side",
+   "sets": 3,
+   "type": "stretch",
+   "joint": "cervical_extension",
+   "exercise": "SCM (Sternocleidomastoid) Stretch"
+  },
+  {
+   "cue": "Sit with a roller under one calf and cross the other leg on top. Roll slowly from just above the ankle to just below the knee. Switch legs.",
+   "rank": 8,
+   "reps": "30-60 sec per leg",
+   "sets": null,
+   "type": "foam_roll",
+   "joint": "ankle_df",
+   "exercise": "Calf Foam Roll"
+  },
+  {
+   "cue": "Lie face down with your hands under your shoulders. Keep your hips and legs relaxed on the floor. Press your chest up with your arms, then lower slowly.",
+   "rank": 9,
+   "reps": "10",
+   "sets": null,
+   "type": "resistance",
+   "joint": "lumbar_extension",
+   "exercise": "McKenzie Press-Up (Prone Press-Up)"
+  }
+ ]
+}
