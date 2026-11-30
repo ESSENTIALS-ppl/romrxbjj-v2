@@ -51,12 +51,12 @@ Deno.test("P1 scopes: a genuine new-scope one-click is never rate limited", asyn
 });
 Deno.test("P1 scopes: each scope switches off the column of the toggle its email names; the four old scopes are unchanged", () => {
   assertEquals(SCOPE_COLUMN, { retest: "retest_reminders", protocol: "email_reminders", digest: "weekly_digest" });
-  const col = (s: Exclude<UnsubScope, "all">) => SCOPE_COLUMN[SCOPE_SETTING[s]];
+  const col = (s: Exclude<UnsubScope, "all" | "updates">) => SCOPE_COLUMN[SCOPE_SETTING[s]];
   assertEquals(Object.fromEntries((["retest", "protocol", "digest", ...NEW] as const).map((s) => [s, col(s)])), {
     retest: "retest_reminders", protocol: "email_reminders", digest: "weekly_digest",
     check7: "retest_reminders", check14: "retest_reminders", lapsed: "email_reminders",
   });
-  assertEquals([...SCOPES], ["retest", "protocol", "digest", "all", "check7", "check14", "lapsed"]);
+  assertEquals([...SCOPES], ["retest", "protocol", "digest", "all", "check7", "check14", "lapsed", "updates"]); // "updates" added 2026-11-30 (features update email)
 });
 Deno.test("P1 scopes: tampered, unknown or re-scoped tokens are still rejected (400 invalid_token, nothing applied)", async () => {
   const good = (await signUnsubToken(SECRET, U, "check7"))!;
@@ -84,11 +84,16 @@ Deno.test("P1 scopes: old-scope tokens keep the exact v12 payload format and sti
     assertEquals(await verifyUnsubToken(SECRET, t), { userId: U, scope });
   }
 });
-Deno.test("P1 scopes: index.ts keeps the v12 'all' write and routes every other scope through SCOPE_SETTING", async () => {
-  const src = await Deno.readTextFile(new URL("../source/index.ts", import.meta.url));
+Deno.test("P1 scopes: apply step keeps the v12 'all' write and routes every other scope through SCOPE_SETTING (moved to source/apply.ts 2026-11-30)", async () => {
+  const src = await Deno.readTextFile(new URL("../source/apply.ts", import.meta.url));
   assert(src.includes(`if (scope === "all") {
-        const u = await a.from("users").update({ marketing_opt_out: true }).eq("id", userId).select("id");`));
+    const u = await a.from("users").update({ marketing_opt_out: true }).eq("id", userId).select("id");`));
   assert(src.includes(`.update({ retest_reminders: false, email_reminders: false, weekly_digest: false }).eq("user_id", userId).select("id");`));
   assert(src.includes(`.update({ [SCOPE_COLUMN[SCOPE_SETTING[scope]]]: false }).eq("user_id", userId).select("id");`));
-  assertEquals(src.split(".update(").length - 1, 4, "same four writes as v12 (users all, prefs all, prefs scoped, v8 email path)");
+  assert(src.includes(`} else if (scope === UPDATES_SCOPE) {
+    const u = await a.from("users").update({ [UPDATES_OPT_OUT_COLUMN]: true }).eq("id", userId).select("id");`));
+  assertEquals(src.split(".update(").length - 1, 4, "v12's three token writes plus the one updates write");
+  const idx = await Deno.readTextFile(new URL("../source/index.ts", import.meta.url));
+  assertEquals(idx.split(".update(").length - 1, 1, "index.ts keeps only the v8 email path write");
+  assert(idx.includes("apply: (userId, scope) => applyOptOut(admin(), userId, scope),"));
 });

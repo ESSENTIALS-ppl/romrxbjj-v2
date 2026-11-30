@@ -10,7 +10,8 @@ export interface TokenDeps {
   apply: (userId: string, scope: UnsubScope) => Promise<number>;
   log: (userId: string, scope: UnsubScope) => Promise<void>;
 }
-/** Column switched off per scope. "all" also sets users.marketing_opt_out and push_reminders (handled by the caller's apply). */
+/** Column switched off per scope. "all" also sets users.marketing_opt_out (handled by the caller's apply, source/apply.ts; push_reminders is NOT touched).
+ *  "updates" sets only users.updates_opt_out (source/apply.ts). */
 /** P1 (v13, L1031): check7/check14/lapsed reach these same three columns through SCOPE_SETTING in _shared/unsub_token.ts. */
 export const SCOPE_COLUMN: Record<SettingScope, "retest_reminders" | "email_reminders" | "weekly_digest"> = {
   retest: "retest_reminders", protocol: "email_reminders", digest: "weekly_digest",
