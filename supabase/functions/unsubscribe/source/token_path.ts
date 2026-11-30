@@ -8,8 +8,14 @@ export interface TokenDeps {
   secret: string | undefined;
   /** Applies the opt-out. Returns the number of rows touched (for the server log only). */
   apply: (userId: string, scope: UnsubScope) => Promise<number>;
-  log: (userId: string, scope: UnsubScope) => Promise<void>;
+  /** linkScope = the scope signed into the token; differs from scope only when the confirm page asked for "all". */
+  log: (userId: string, scope: UnsubScope, linkScope: UnsubScope) => Promise<void>;
 }
+/** Confirm page second button (Grant, Nov 30 2026 3:51 PM ET): POST ?t=<any valid token>&all=1 applies the "all" writes
+ *  (marketing_opt_out + the three reminder toggles). Without all=1 the link's own scope applies, exactly as before. The
+ *  List-Unsubscribe header URL never carries all=1, so the mail-client one-click POST stays scoped. Any other all= value is refused. */
+export const ALL_PARAM = "all";
+export const ALL_VALUE = "1";
 /** Column switched off per scope. "all" also sets users.marketing_opt_out (handled by the caller's apply, source/apply.ts; push_reminders is NOT touched).
  *  "updates" sets only users.updates_opt_out (source/apply.ts). */
 /** P1 (v13, L1031): check7/check14/lapsed reach these same three columns through SCOPE_SETTING in _shared/unsub_token.ts. */
@@ -48,12 +54,15 @@ export async function handleTokenRequest(req: Request, d: TokenDeps): Promise<To
     return { status: 400, body: { error: "One-click body required" } };
   }
   // Grant 7:20 PM: a bad token is NOT a success. Tokens are HMAC signed, so telling a forged, expired, malformed or unknown token apart reveals nothing about any account.
+  const allParam = url.searchParams.get(ALL_PARAM);
+  if (allParam !== null && allParam !== ALL_VALUE) return { status: 400, body: { error: "Bad all value" } };
   if (!d.secret) return { status: 503, body: { ok: false, error: "unavailable" } };
   const v = await verifyUnsubToken(d.secret, t);
   if (!v) return { status: 400, body: { ok: false, error: "invalid_token" } };
   // A genuine token whose write failed must not show success either: the person can retry. (Zero rows touched is still ok: nothing to switch off, and we do not reveal account state.)
-  try { await d.apply(v.userId, v.scope); } catch (_e) { return { status: 503, body: { ok: false, error: "unavailable" } }; }
-  try { await d.log(v.userId, v.scope); } catch (_e) { /* the log is for the server only; the opt-out already applied */ }
+  const scope: UnsubScope = allParam === ALL_VALUE ? "all" : v.scope;
+  try { await d.apply(v.userId, scope); } catch (_e) { return { status: 503, body: { ok: false, error: "unavailable" } }; }
+  try { await d.log(v.userId, scope, v.scope); } catch (_e) { /* the log is for the server only; the opt-out already applied */ }
   return { status: 200, body: { ok: true } };
 }
 
