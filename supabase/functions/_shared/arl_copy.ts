@@ -81,7 +81,7 @@ export function ackLines(basePrice: string, sportPack?: string | null, sportPric
     "Plan: ROMRx Base",
     "Beta launch trial period: free until March 1, 2027.",
     `First charge: ${basePrice} on March 1, 2027, for one year of ROMRx Base. No charge before then.`,
-    `Renewal: Then ${basePrice}, billed annually, until you cancel. We will tell you before any price change.`,
+    `Renewal: ${basePrice}, billed annually, until you cancel. We will tell you before any price change.`,
     "How to cancel: cancel online anytime at https://romrx.io/app/dashboard/settings or in the app under Settings > Subscription > Cancel subscription. You can also email hello@romrx.io with the subject \"Cancel.\"",
     "Cancel before March 1, 2027 and you will not be charged anything.",
     "When you cancel: your access ends right away and you will not be charged again. All sales are final. We do not refund charges already made, except where the law requires a refund.",

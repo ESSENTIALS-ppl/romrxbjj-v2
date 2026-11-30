@@ -39,7 +39,7 @@ Deno.test("disclosureBase uses billed-annually wording and keeps cancel, refund,
 
 Deno.test("Base receipt renewal line is billed annually and keeps the price-change notice", () => {
   const lines = ackLines("$60");
-  assertEquals(lines[3], "Renewal: Then $60, billed annually, until you cancel. We will tell you before any price change.");
+  assertEquals(lines[3], "Renewal: $60, billed annually, until you cancel. We will tell you before any price change.");
   assertEquals(lines[3].endsWith(PRICE_NOTICE), true);
   assertEquals(lines[4], "How to cancel: cancel online anytime at https://romrx.io/app/dashboard/settings or in the app under Settings > Subscription > Cancel subscription. You can also email hello@romrx.io with the subject \"Cancel.\"");
   assertEquals(lines[5], "Cancel before March 1, 2027 and you will not be charged anything.");
