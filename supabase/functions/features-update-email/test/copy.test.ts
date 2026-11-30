@@ -1,19 +1,19 @@
-// Grant rewrite v4 (sha256 7e62de09...) word for word (Jim via Grant, Nov 30 2026 3:57 PM ET). No network.
+// Grant rewrite v3 (sha256 dffeb8a1...) word for word (Grant, Nov 30 2026 3:48 PM ET). No network.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { buildEmail, COPY, COPY_SOURCE, VARIANTS } from "../source/email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { updatesLinks } from "../_shared/updates_optout.ts";
 import { type Deps, handle, SEND_CONFIRM, type Recipient } from "../source/handler.ts";
 
-const MD = new URL("../copy/features-update-email-grant-v4.md", import.meta.url);
+const MD = new URL("../copy/features-update-email-grant-v3.md", import.meta.url);
 const hex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-Deno.test("the committed Grant v4 file is the exact file (sha256 7e62de09...)", async () => {
+Deno.test("the committed Grant v3 file is the exact file (sha256 dffeb8a1...)", async () => {
   assertEquals(await hex(await Deno.readFile(MD)), COPY_SOURCE.sha256);
-  assertEquals(COPY_SOURCE.sha256, "7e62de094bf99330f748b8d9c77acc84d8efd294f9211adc07c7f1baf3c8aedf");
+  assertEquals(COPY_SOURCE.sha256, "dffeb8a1784bf4e37fd27b20c57c5d9040e3f2d52fa92c5fbf0f561e25ab4934");
 });
 
-Deno.test("copy_grant_v4.ts equals the .md word for word (subject, preview, 3 bodies, footer)", async () => {
+Deno.test("copy_grant_v3.ts equals the .md word for word (subject, preview, 3 bodies, footer)", async () => {
   const s = await Deno.readTextFile(MD);
   assertEquals(COPY.subject, s.match(/^Subject \(all\): (.+)$/m)![1]);
   assertEquals(COPY.preview, s.match(/^Preview \(all\): (.+)$/m)![1]);
@@ -86,18 +86,4 @@ Deno.test("3:48 PM ET footer: identical in U1/U2/U3, whole phrase is the updates
   });
   assertEquals(new Set(foots).size, 1);
   assertStringIncludes(foots[0], `<a href="https://romrx.io/app/unsubscribe?t=${TOKEN}" style="color:#008080;">Unsubscribe or adjust email settings here</a><br />${POSTAL_LINE}</p>`);
-});
-
-Deno.test("3:57 PM ET: sessions bullet word for word in text and HTML; no version mentions 'switch sides' or 'other side'", () => {
-  const BULLET = "Sessions your way: pick Quick, Standard or Full, then follow along with a timer.";
-  for (const v of VARIANTS) {
-    const b = buildEmail(v, "Alex", updatesLinks(TOKEN), POSTAL_LINE);
-    const all = (COPY.bodies[v] + "\n" + b.text + "\n" + b.html).toLowerCase();
-    assert(!all.includes("switch sides") && !all.includes("other side") && !all.includes("switch side"), v);
-    if (v === "U3") { assert(!COPY.bodies.U3.includes("Sessions your way"), "U3 has no sessions bullet (none in grant-rewrites-v1)"); continue; }
-    assertStringIncludes(COPY.bodies[v], `\n- ${BULLET}\n`);
-    assertStringIncludes(b.text, `- ${BULLET}`);
-    assertStringIncludes(b.html, `<li style="margin:0 0 6px;">${BULLET}</li>`);
-  }
-  assert(!/switch sides|other side/i.test(COPY.subject + COPY.preview + COPY.footer.join(" ")));
 });
