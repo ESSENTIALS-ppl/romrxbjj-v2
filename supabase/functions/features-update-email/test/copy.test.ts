@@ -1,19 +1,19 @@
-// Kai features v4 (sha256 2989142d...) word for word (Grant, Nov 30 2026 3:26 PM ET). No network.
+// Kai features v5 (sha256 68601042...) word for word (Grant, Nov 30 2026 3:36 PM ET). No network.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { buildEmail, COPY, COPY_SOURCE, VARIANTS } from "../source/email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { updatesLinks } from "../_shared/updates_optout.ts";
 import { type Deps, handle, SEND_CONFIRM, type Recipient } from "../source/handler.ts";
 
-const MD = new URL("../copy/kai-features-update-email-v4.md", import.meta.url);
+const MD = new URL("../copy/kai-features-update-email-v5.md", import.meta.url);
 const hex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-Deno.test("the committed Kai v4 file is the exact file (sha256 2989142d...)", async () => {
+Deno.test("the committed Kai v5 file is the exact file (sha256 68601042...)", async () => {
   assertEquals(await hex(await Deno.readFile(MD)), COPY_SOURCE.sha256);
-  assertEquals(COPY_SOURCE.sha256, "2989142dde485321a976d9e40bf27410cf99799d6b4006d2d75215e453812a80");
+  assertEquals(COPY_SOURCE.sha256, "686010427f5c0021a902f66bfb50e51c5ddead816a0e5a3a567be9fb0acdfe87");
 });
 
-Deno.test("copy_v4.ts equals the .md word for word (subject, preview, 3 bodies, footer)", async () => {
+Deno.test("copy_v5.ts equals the .md word for word (subject, preview, 3 bodies, footer)", async () => {
   const s = await Deno.readTextFile(MD);
   assertEquals(COPY.subject, s.match(/^Subject \(all\): (.+)$/m)![1]);
   assertEquals(COPY.preview, s.match(/^Preview \(all\): (.+)$/m)![1]);
@@ -61,5 +61,13 @@ Deno.test("handler: picks the variant per person, reports counts by variant, ski
   assertEquals(dry.by_variant, { U1: 1, U2: 1, U3: 1 }); assertEquals(dry.skipped, { no_variant: 2 }); assertEquals(dry.blockers, ["no_send_body"]);
   const r = await (await handle(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ send: SEND_CONFIRM }) }), d)).json();
   assertEquals(r.results, { sent: 3, already: 0, failed: 0 });
-  assertStringIncludes(sent[0].text, "The most useful one"); assertStringIncludes(sent[1].text, "charged to your card on March 1, 2027"); assertStringIncludes(sent[2].text, "A free assessment");
+  assertStringIncludes(sent[0].text, "The most useful one"); assertStringIncludes(sent[1].text, "charged to your card on March 1, 2027 and every year after until you cancel."); assertStringIncludes(sent[2].text, "A free assessment");
+});
+
+Deno.test("v5 (Grant 3:36 PM ET): no 'already on' sentence; price lines carry 'every year after until you cancel'; fixes 3 and 4", () => {
+  for (const v of VARIANTS) assert(!/already on/i.test(COPY.bodies[v]), v);
+  assertStringIncludes(COPY.bodies.U2, "Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel.");
+  assertStringIncludes(COPY.bodies.U3, "and every year after until you cancel.");
+  assertStringIncludes(COPY.bodies.U1, "The most useful one, plan day emails, starts once you turn it on in Settings.");
+  for (const v of ["U1", "U2"] as const) assertStringIncludes(COPY.bodies[v], "Turn on plan day emails: https://romrx.io/app/dashboard/settings");
 });

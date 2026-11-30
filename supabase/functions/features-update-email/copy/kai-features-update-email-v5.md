@@ -1,4 +1,4 @@
-# ROMRx features update email v4 (from v3 f665439f: Grant's exact reminder-wording changes, because narrow A turns on retest and check-in reminders) (DRAFT ONLY, nothing sends until Jim approves final text)
+# ROMRx features update email v5 (from v4 2989142d: Avery Vera fixes 1, 3, 4 and Grant pick (b), 'already on' sentence dropped) (DRAFT ONLY, nothing sends until Jim approves final text)
 
 Brief: Grant, Jim decision 2026-11-30 2:52 PM ET (via Sable). Facts: Avery EVIDENCE-v1.md sha256 a6bd2714 (checked live Nov 30 ~3:25 PM ET).
 From: ROMRx <hello@romrx.io>
@@ -21,16 +21,16 @@ Preview (all): Pick a time in Settings so your plan days and retests don't slip 
 <!-- BODY START U1 -->
 Hi {first_name},
 
-We added new tools to ROMRx Base. The most useful one only works once you turn it on.
+We added new tools to ROMRx Base. The most useful one, plan day emails, starts once you turn it on in Settings.
 
-- Reminders: pick a time and get an email on your plan days. Retest and check-in reminders are already on for you; change any of them in Settings.
+- Reminders: pick a time and get an email on your plan days.
 - Phone notifications: get the same reminders on your phone. On iPhone, add ROMRx to your home screen first.
 - Add to my calendar: a daily session reminder and your next retest date. Retests are every 6 weeks.
 - My Body: see each area's past readings, and where you started next to where you are now.
 - Sessions: pick Quick, Standard or Full, then follow along with a timer and a switch sides cue.
 - ROMBot, your helper, now knows today's session and your latest body score.
 
-Turn on your reminders: https://romrx.io/app
+Turn on plan day emails: https://romrx.io/app/dashboard/settings
 
 The ROMRx team
 <!-- BODY END U1 -->
@@ -43,15 +43,15 @@ Hi {first_name},
 
 We added new tools to ROMRx Base.
 
-- Reminders: pick a time and get an email on your plan days. Retest and check-in reminders are already on for you; change any of them in Settings.
+- Reminders: pick a time and get an email on your plan days.
 - Phone notifications: the same reminders on your phone. On iPhone, add ROMRx to your home screen first.
 - Add to my calendar: a daily session reminder and your next retest date. Retests are every 6 weeks.
 - My Body: see each area's past readings, and where you started next to where you are now.
 - ROMBot, your helper, now knows today's session and your latest body score.
 
-ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
+ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
 
-Turn on your reminders: https://romrx.io/app
+Turn on plan day emails: https://romrx.io/app/dashboard/settings
 
 The ROMRx team
 <!-- BODY END U2 -->
@@ -71,7 +71,7 @@ A free assessment gives you your results. ROMRx Base adds your Personalized Read
 
 The assessment saves as you go, so you can finish on any device within 48 hours.
 
-ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged on March 1, 2027 to the card you add, and every year until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
+ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged on March 1, 2027 to the card you add, and every year after until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
 
 Get started: https://romrx.io/app
 

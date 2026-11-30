@@ -1,16 +1,16 @@
 // features-update-email copy and HTML (Nov 30 2026). BUILD ONLY. Nothing has been sent.
-// Words: Kai features v4 (sha256 2989142d...), word for word, via source/copy_v4.ts (generated; test/copy.test.ts re-parses the .md).
+// Words: Kai features v5 (sha256 68601042...), word for word, via source/copy_v5.ts (generated; test/copy.test.ts re-parses the .md).
 // Same sender, postal footer and one-click headers as lifecycle-emails (Base brand). No scores, no tracking pixels,
 // no click-tracked links, no em dashes. The only per-person parts: {first_name} and the signed updates-only {token}.
-import { KAI_V4 } from "./copy_v4.ts";
+import { KAI_V5 } from "./copy_v5.ts";
 
 export const ROMRX_SENDER = { from: "ROMRx <hello@romrx.io>", replyTo: "hello@romrx.io" } as const;
 export const APP_BASE = "https://romrx.io/app";
-export const COPY_SOURCE = { file: "copy/kai-features-update-email-v4.md", sha256: "2989142dde485321a976d9e40bf27410cf99799d6b4006d2d75215e453812a80" } as const;
+export const COPY_SOURCE = { file: "copy/kai-features-update-email-v5.md", sha256: "686010427f5c0021a902f66bfb50e51c5ddead816a0e5a3a567be9fb0acdfe87" } as const;
 
-/** true from the commit that carries Kai v4 (Grant, Nov 30 2026 3:26 PM ET). The send itself still needs FEATURES_UPDATE_SEND=on and the send body. */
+/** true since the commit that carried Kai v4 (Grant, Nov 30 2026 3:26 PM ET); now Kai v5 (Grant 3:36 PM ET). The send itself still needs FEATURES_UPDATE_SEND=on and the send body. */
 export const COPY_READY = true;
-export const COPY = KAI_V4;
+export const COPY = KAI_V5;
 export type Variant = "U1" | "U2" | "U3";
 export const VARIANTS: readonly Variant[] = ["U1", "U2", "U3"];
 export const isVariant = (v: unknown): v is Variant => typeof v === "string" && (VARIANTS as readonly string[]).includes(v);
