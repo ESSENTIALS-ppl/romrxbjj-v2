@@ -63,6 +63,8 @@ with real as (
     and coalesce(au.raw_app_meta_data ->> 'test_fixture', '') <> 'true'
     and left(u.id::text, 8) not in ('7c71e421', '076ce453', 'ebfe4f3d')
     and u.email not ilike '%example.com' and u.email not ilike 'jim%' and u.email not ilike '%@romrx.io' and u.email not ilike '%+%'
+    -- the 6 never-unlocked (U3) accounts, by full id: 4 Sep 21 bulk-import rows + 2 others (Jim 5:07 / 5:08 PM ET via Grant). Rows untouched.
+    and u.id not in ('48a9640d-bb65-4043-9001-291c5bcf728f'::uuid, 'd637d856-98ec-428a-a167-08bcdabfcf48'::uuid, '79c4cf6a-d09e-4803-8c8f-694859f8e27d'::uuid, '569ac141-cd8a-4bb8-a422-5aa148439928'::uuid, '76763565-f249-466d-aac6-4e42bfe836ef'::uuid, 'a1d7509e-93e7-4a9d-a843-506a897b645d'::uuid)
 )
 insert into public.reminder_backfill_20261130_backup (user_id, pref_id, updated_at_before, set_retest, set_lapsed)
 select p.user_id, p.id, p.updated_at,
@@ -75,6 +77,7 @@ where (p.retest_reminders is true and p.retest_opt_in_at is null)
 on conflict (user_id) do nothing;
 
 -- 5) safety stop: the Nov 30 count was 16 rows (16 retest, 13 lapsed). Abort the whole migration if it is far off.
+--    With the 6 U3 ids excluded (Jim 5:08 PM ET) the Nov 30 preview is 10 rows (10 retest, 9 lapsed).
 do $$
 declare n int; begin
   select count(*) into n from public.reminder_backfill_20261130_backup;
