@@ -40,6 +40,7 @@ async function unsubscribe(token: string, state: { pref: Pref; marketing: boolea
     secret: SECRET,
     apply: (_u, scope) => {
       if (scope === "all") { state.marketing = true; state.pref = { ...state.pref, retest_reminders: false, email_reminders: false, weekly_digest: false }; }
+      else if (scope === "updates") { /* 2026-11-30: updates sets only users.updates_opt_out; no lifecycle toggle changes */ }
       else state.pref = { ...state.pref, [SCOPE_COLUMN[SCOPE_SETTING[scope]]]: false };
       return Promise.resolve(1);
     },

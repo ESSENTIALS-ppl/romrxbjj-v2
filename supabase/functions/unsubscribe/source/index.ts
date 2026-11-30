@@ -1,13 +1,14 @@
 // unsubscribe v9 (2026-11-02, FG-09/10/11): adds the scoped signed-token path (?t=...) for lifecycle emails on top of v8.
 // P1 scopes (2026-11-15, L1031, BUILD ONLY): check7, check14 and lapsed tokens verify and switch off the toggle their email names (SCOPE_SETTING).
+// updates scope (2026-11-30, BUILD ONLY): apply step moved to source/apply.ts (existing scopes byte-equivalent), adds "updates".
 // The v8 email path below is UNCHANGED (kept verbatim from live v8, see v8_index_reference.ts.txt).
 // Secret name (NOT set by this batch): UNSUBSCRIBE_HMAC_SECRET (>= 32 chars). With no secret, tokens never verify (fail closed).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { enforceRateLimit } from "../_shared/rate_limit.ts";
 import { logEvent } from "../_shared/events.ts";
-import { handleTokenRequest, needsRateLimit, SCOPE_COLUMN } from "./token_path.ts";
-import { SCOPE_SETTING } from "../_shared/unsub_token.ts";
+import { handleTokenRequest, needsRateLimit } from "./token_path.ts";
+import { applyOptOut } from "./apply.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,24 +35,7 @@ Deno.serve(async (req: Request) => {
   // v9: token path. POST one-click applies; GET only redirects to the brand confirm page (applies nothing).
   const tok = await handleTokenRequest(req, {
     secret: Deno.env.get("UNSUBSCRIBE_HMAC_SECRET"),
-    apply: async (userId, scope) => {
-      const a = admin();
-      let n = 0;
-      if (scope === "all") {
-        const u = await a.from("users").update({ marketing_opt_out: true }).eq("id", userId).select("id");
-        if (u.error) throw new Error("users update failed");
-        n += u.data?.length ?? 0;
-        const p = await a.from("notification_preferences")
-          .update({ retest_reminders: false, email_reminders: false, weekly_digest: false }).eq("user_id", userId).select("id");
-        if (p.error) throw new Error("preferences update failed");
-        n += p.data?.length ?? 0;
-      } else {
-        const p = await a.from("notification_preferences").update({ [SCOPE_COLUMN[SCOPE_SETTING[scope]]]: false }).eq("user_id", userId).select("id");
-        if (p.error) throw new Error("preferences update failed");
-        n += p.data?.length ?? 0;
-      }
-      return n;
-    },
+    apply: (userId, scope) => applyOptOut(admin(), userId, scope),
     log: (userId, scope) => logEvent("unsubscribed", { userId, props: { via: "email_token", scope } }),
   });
   if (tok) {

@@ -1,0 +1,95 @@
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+const M = process.argv[2]
+const db = new PGlite()
+const q = async (s) => (await db.query(s)).rows
+const ex = (s) => db.exec(s)
+let pass = 0, fail = 0
+const check = (name, cond, extra='') => { if (cond) { pass++; console.log('PASS', name) } else { fail++; console.log('FAIL', name, extra) } }
+await ex(`
+create role anon; create role authenticated; create role service_role;
+create schema auth; create schema ops; create schema vault; create schema net;
+create table auth.users (id uuid primary key, email text, deleted_at timestamptz, raw_app_meta_data jsonb default '{}');
+create table public.users (id uuid primary key references auth.users(id), email text, full_name text, marketing_opt_out boolean default false,
+  base_status text, active_sport text, created_at timestamptz default now());
+create table ops.internal_accounts (user_id uuid primary key);
+create table public.account_deletion_requests (id serial, user_id uuid, status text);
+create table public.client_feedback (id serial, user_id uuid, metadata jsonb);
+create table vault.decrypted_secrets (name text, decrypted_secret text);
+create table net.calls (url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.calls values (url, body, headers); select 1::bigint $$;
+CREATE OR REPLACE FUNCTION public.is_test_account(p_email text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog', 'pg_temp' AS $f$
+  select lower(coalesce(p_email, '')) ~ '^jim\\+romrx-[a-z0-9._-]+@romrx\\.io$'
+     and exists (select 1 from auth.users u where lower(u.email) = lower(p_email) and u.raw_app_meta_data ->> 'test_fixture' = 'true'); $f$;
+CREATE OR REPLACE FUNCTION ops.is_excluded_from_metrics(p_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog', 'ops', 'public', 'auth', 'pg_temp' AS $f$
+  SELECT p_user_id IS NOT NULL AND (EXISTS (SELECT 1 FROM ops.internal_accounts i WHERE i.user_id = p_user_id)
+    OR EXISTS (SELECT 1 FROM auth.users u WHERE u.id = p_user_id AND public.is_test_account(u.email))); $f$;
+create view public.profiles with (security_invoker = true) as select id, email, full_name, marketing_opt_out, base_status, active_sport, created_at from public.users;
+grant all on public.profiles to anon, authenticated, service_role;
+insert into vault.decrypted_secrets values ('cron_webhook_secret', 'x'||repeat('y',40));
+`)
+// fixtures: n -> uuid with given prefix
+const u = (p) => `${p}-0000-4000-8000-000000000000`
+const rows = [
+  ['aaaaaaa1', 'user@example.com', {}, false, null],            // eligible
+  ['aaaaaaa2', 'user@example.com', {}, false, null],            // eligible
+  ['aaaaaaa3', 'user@example.com', {}, true, null],               // marketing opt-out
+  ['aaaaaaa4', '', {}, false, null],                            // no email
+  ['aaaaaaa5', null, {}, false, null],                          // null email
+  ['aaaaaaa6', 'user@example.com', {test_fixture:'true'}, false, null], // test fixture (address-pattern half of is_test_account is the live function, not re-tested here: committed files carry only allowed addresses)
+  ['aaaaaaa7', 'user@example.com', {test_fixture:'true'}, false, null],    // test_fixture flag only
+  ['aaaaaaa8', 'user@example.com', {}, false, 'internal'],      // internal list
+  ['7c71e421', 'user@example.com', {}, false, null],
+  ['076ce453', 'user@example.com', {}, false, null],
+  ['ebfe4f3d', 'user@example.com', {}, false, null],
+  ['aaaaaaa9', 'user@example.com', {}, false, 'adr'],            // deletion request (new log)
+  ['aaaaaab1', 'user@example.com', {}, false, 'fb'],             // deletion request (feedback)
+  ['aaaaaab2', 'user@example.com', {}, false, 'authdel'],     // auth deleted_at
+  ['aaaaaab3', 'user@example.com', {}, false, 'updates'],         // updates opt-out (set after migration)
+]
+for (const [p, e, am, mo, tag] of rows) {
+  await db.query(`insert into auth.users (id,email,raw_app_meta_data,deleted_at) values ($1,$2,$3,$4)`, [u(p), e, JSON.stringify(am), tag==='authdel' ? new Date().toISOString() : null])
+  await db.query(`insert into public.users (id,email,full_name,marketing_opt_out) values ($1,$2,'Alex Rider',$3)`, [u(p), e, mo])
+  if (tag==='internal') await db.query(`insert into ops.internal_accounts values ($1)`, [u(p)])
+  if (tag==='adr') await db.query(`insert into public.account_deletion_requests (user_id,status) values ($1,'requested')`, [u(p)])
+  if (tag==='fb') await db.query(`insert into public.client_feedback (user_id,metadata) values ($1,'{"kind":"account_deletion_request"}')`, [u(p)])
+}
+const grantsBefore = await q(`select grantee, privilege_type from information_schema.role_table_grants where table_name='profiles' order by 1,2`)
+// apply migrations in order
+await ex(readFileSync(`${M}/20261130_updates_opt_out.sql`, 'utf8'))
+await ex(readFileSync(`${M}/20261130200100_features_update_email.sql`, 'utf8'))
+const cols = await q(`select column_name, data_type, is_nullable, column_default from information_schema.columns where table_name='users' and table_schema='public' and column_name='updates_opt_out'`)
+check('users.updates_opt_out boolean not null default false', cols.length===1 && cols[0].data_type==='boolean' && cols[0].is_nullable==='NO' && cols[0].column_default==='false', JSON.stringify(cols))
+const vcols = (await q(`select column_name from information_schema.columns where table_name='profiles' order by ordinal_position`)).map(r=>r.column_name)
+check('profiles view = old 7 columns + updates_opt_out last', JSON.stringify(vcols)===JSON.stringify(['id','email','full_name','marketing_opt_out','base_status','active_sport','created_at','updates_opt_out']), vcols)
+const opts = await q(`select reloptions::text o from pg_class where relname='profiles'`)
+check('profiles keeps security_invoker=true', opts[0].o.includes('security_invoker=true'), opts[0].o)
+const grantsAfter = await q(`select grantee, privilege_type from information_schema.role_table_grants where table_name='profiles' order by 1,2`)
+check('profiles grants unchanged by migration', JSON.stringify(grantsAfter)===JSON.stringify(grantsBefore))
+await db.query(`update public.users set updates_opt_out=true where id=$1`, [u('aaaaaab3')])
+const got = (await q(`select left(user_id::text,8) p from public.features_update_recipients()`)).map(r=>r.p).sort()
+check('recipients = exactly the 2 real users', JSON.stringify(got)===JSON.stringify(['aaaaaaa1','aaaaaaa2']), got)
+const fx = await q(`select has_function_privilege('anon','public.features_update_recipients()','execute') a, has_function_privilege('authenticated','public.features_update_recipients()','execute') b, has_function_privilege('service_role','public.features_update_recipients()','execute') c, has_function_privilege('anon','public.features_update_call(boolean)','execute') d, has_function_privilege('authenticated','public.features_update_call(boolean)','execute') e`)
+check('recipients: service_role only; call: not anon/authenticated', !fx[0].a && !fx[0].b && fx[0].c && !fx[0].d && !fx[0].e, JSON.stringify(fx))
+await q(`select public.features_update_call()`); await q(`select public.features_update_call(true)`)
+const calls = await q(`select url, body, headers->>'x-cron-secret' is not null as has_secret from net.calls`)
+check('call(): dry body {} then send body; posts to features-update-email with cron secret',
+  calls.length===2 && JSON.stringify(calls[0].body)==='{}' && calls[1].body.send==='features_update_20261130' && calls.every(c=>c.url.endsWith('/functions/v1/features-update-email') && c.has_secret), JSON.stringify(calls.map(c=>c.body)))
+const mo = await q(`select count(*)::int n from public.users where marketing_opt_out`)
+check('updates opt-out did not change marketing_opt_out', mo[0].n===1)
+// rollbacks, reverse order
+await ex(readFileSync(`${M}/20261130200100_features_update_email.rollback.sql`, 'utf8'))
+await ex(readFileSync(`${M}/20261130_updates_opt_out.rollback.sql`, 'utf8'))
+const after = await q(`select count(*)::int n from information_schema.columns where table_name='users' and column_name='updates_opt_out'`)
+const vcols2 = (await q(`select column_name from information_schema.columns where table_name='profiles' order by ordinal_position`)).map(r=>r.column_name)
+const grants2 = await q(`select grantee, privilege_type from information_schema.role_table_grants where table_name='profiles' order by 1,2`)
+const opts2 = await q(`select reloptions::text o from pg_class where relname='profiles'`)
+const fns = await q(`select count(*)::int n from pg_proc where proname in ('features_update_recipients','features_update_call')`)
+check('rollback: column gone, view back to 7 columns, same grants and options, functions dropped',
+  after[0].n===0 && vcols2.length===7 && JSON.stringify(grants2)===JSON.stringify(grantsBefore) && opts2[0].o.includes('security_invoker=true') && fns[0].n===0, JSON.stringify({after, vcols2, fns}))
+// re-apply works (idempotent forward after rollback)
+await ex(readFileSync(`${M}/20261130_updates_opt_out.sql`, 'utf8')); await ex(readFileSync(`${M}/20261130_updates_opt_out.sql`, 'utf8'))
+await ex(readFileSync(`${M}/20261130200100_features_update_email.sql`, 'utf8'))
+check('forward migrations re-apply cleanly (if not exists / or replace)', true)
+console.log(`RESULT ${pass} passed, ${fail} failed`)
+process.exit(fail ? 1 : 0)
