@@ -3,7 +3,7 @@
 // DEFAULT IS DRY RUN. A real send needs ALL of: FEATURES_UPDATE_SEND exactly "on", POST body {"send":"features_update_20261130"},
 // no ?dry_run=1, COPY_READY true (Jim's approved text), a signing secret, and at most MAX_RECIPIENTS eligible people.
 // Dry run returns counts only (no addresses, no ids).
-import { COPY, COPY_READY, ROMRX_SENDER, buildEmail } from "./email.ts";
+import { COPY_READY, ROMRX_SENDER, buildEmail, isVariant, type Variant } from "./email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { mintUpdatesToken, updatesBlocked, updatesLinks, UPDATES_SCOPE } from "../_shared/updates_optout.ts";
 
@@ -16,8 +16,10 @@ export const SEND_GAP_MS = 600; // stay under Resend's default 2 requests per se
 /** Known test or fixture accounts, matched by id prefix (also excluded by the SQL filter). */
 export const TEST_ID_PREFIXES = ["7c71e421", "076ce453", "ebfe4f3d"] as const;
 
-export interface Recipient { user_id: string; email: string | null; full_name: string | null; marketing_opt_out: boolean | null; updates_opt_out: boolean | null; }
-export type Skip = "no_email" | "marketing_opt_out" | "updates_opt_out" | "test_account" | "deletion_requested";
+export interface Recipient { user_id: string; email: string | null; full_name: string | null; marketing_opt_out: boolean | null; updates_opt_out: boolean | null;
+  /** U1 legacy free, U2 Base with a card, U3 never unlocked Base (SQL); anything else is skipped (no_variant). */
+  variant: string | null; }
+export type Skip = "no_email" | "marketing_opt_out" | "updates_opt_out" | "test_account" | "deletion_requested" | "no_variant";
 
 export interface Deps {
   env: (k: string) => string | undefined;
@@ -48,6 +50,7 @@ export async function screen(r: Recipient, d: Pick<Deps, "isTest" | "deletionReq
   if (TEST_ID_PREFIXES.some((p) => r.user_id.toLowerCase().startsWith(p))) return "test_account";
   if (await d.isTest(email)) return "test_account";
   if (await d.deletionRequested(r.user_id)) return "deletion_requested";
+  if (!isVariant(r.variant)) return "no_variant";
   return null;
 }
 
@@ -77,14 +80,16 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   if (!(d.copyReadyForTest ?? COPY_READY)) blockers.push("copy_not_ready");
   if (!secret || secret.length < 32) blockers.push("no_signing_secret");
   if (eligible.length > MAX_RECIPIENTS) blockers.push("over_max_recipients");
-  const summary = { email_id: EMAIL_ID, unsub_scope: UNSUB_SCOPE, loaded: loaded.length, eligible: eligible.length, skipped };
+  const by_variant: Record<string, number> = {};
+  for (const r of eligible) by_variant[r.variant!] = (by_variant[r.variant!] ?? 0) + 1;
+  const summary = { email_id: EMAIL_ID, unsub_scope: UNSUB_SCOPE, loaded: loaded.length, eligible: eligible.length, by_variant, skipped };
   if (blockers.length) return json({ success: true, dry_run: true, blockers, ...summary });
 
   const res = { sent: 0, already: 0, failed: 0 };
   for (const r of eligible) {
     const token = await mintUpdatesToken(secret, r.user_id);
     if (!token) { res.failed++; continue; } // fail closed: no opt-out link, no email
-    const built = buildEmail(r.full_name, updatesLinks(token), POSTAL_LINE, COPY);
+    const built = buildEmail(r.variant as Variant, r.full_name, updatesLinks(token), POSTAL_LINE);
     try {
       if (!(await d.claim(r.user_id, EMAIL_ID))) { res.already++; continue; }
     } catch { res.failed++; continue; }

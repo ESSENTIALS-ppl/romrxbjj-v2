@@ -7,7 +7,7 @@ import { verifyUnsubToken } from "../_shared/unsub_token.ts";
 
 const SECRET = "s".repeat(40);
 const id = (n: number) => `${String(n).padStart(8, "a")}-1111-4111-8111-111111111111`;
-const rec = (n: number, over: Partial<Recipient> = {}): Recipient => ({ user_id: id(n), email: "user@example.com", full_name: `Alex${n} Rider`, marketing_opt_out: false, updates_opt_out: false, ...over });
+const rec = (n: number, over: Partial<Recipient> = {}): Recipient => ({ user_id: id(n), email: "user@example.com", full_name: `Alex${n} Rider`, marketing_opt_out: false, updates_opt_out: false, variant: "U1", ...over });
 
 function deps(list: Recipient[], over: Partial<Deps> = {}, env: Record<string, string> = { FEATURES_UPDATE_SEND: "on", UNSUBSCRIBE_HMAC_SECRET: SECRET }) {
   const sent: Array<Record<string, unknown>> = [];
@@ -24,7 +24,7 @@ function deps(list: Recipient[], over: Partial<Deps> = {}, env: Record<string, s
 }
 const post = (body: unknown, q = "") => new Request(`https://x.test/features-update-email${q}`, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
-Deno.test("copy is still a placeholder: COPY_READY is false in the repo", () => { assertEquals(COPY_READY, false); });
+Deno.test("copy is ready: COPY_READY is true (Kai v5); the send still needs the flag and the send body", () => { assertEquals(COPY_READY, true); });
 
 Deno.test("forbidden without the cron secret; GET not allowed", async () => {
   const { d } = deps([rec(1)], { cronOk: () => Promise.resolve(false) });
@@ -47,7 +47,7 @@ Deno.test("each gate alone blocks the send", async () => {
     ["send_flag_off", post({ send: SEND_CONFIRM }), {}, { FEATURES_UPDATE_SEND: "ON", UNSUBSCRIBE_HMAC_SECRET: SECRET }],
     ["no_send_body", post({ send: "yes" }), {}, { FEATURES_UPDATE_SEND: "on", UNSUBSCRIBE_HMAC_SECRET: SECRET }],
     ["dry_run_param", post({ send: SEND_CONFIRM }, "?dry_run=1"), {}, { FEATURES_UPDATE_SEND: "on", UNSUBSCRIBE_HMAC_SECRET: SECRET }],
-    ["copy_not_ready", post({ send: SEND_CONFIRM }), { copyReadyForTest: undefined }, { FEATURES_UPDATE_SEND: "on", UNSUBSCRIBE_HMAC_SECRET: SECRET }],
+    ["copy_not_ready", post({ send: SEND_CONFIRM }), { copyReadyForTest: false }, { FEATURES_UPDATE_SEND: "on", UNSUBSCRIBE_HMAC_SECRET: SECRET }],
     ["no_signing_secret", post({ send: SEND_CONFIRM }), {}, { FEATURES_UPDATE_SEND: "on" }],
   ];
   for (const [want, req, over, env] of cases) {

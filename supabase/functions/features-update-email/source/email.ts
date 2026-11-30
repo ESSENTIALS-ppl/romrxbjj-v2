@@ -1,51 +1,60 @@
 // features-update-email copy and HTML (Nov 30 2026). BUILD ONLY. Nothing has been sent.
-// ALL WORDS BELOW ARE PLACEHOLDERS pending Kai's draft, Vera's text check and Jim's yes. COPY_READY stays false until then,
-// and the handler refuses to send while it is false. Same layout, sender, footer and one-click headers as lifecycle-emails (Base brand).
-// No scores, no tracking pixels, no click-tracked links, no em dashes.
+// Words: Kai features v5 (sha256 68601042...), word for word, via source/copy_v5.ts (generated; test/copy.test.ts re-parses the .md).
+// Same sender, postal footer and one-click headers as lifecycle-emails (Base brand). No scores, no tracking pixels,
+// no click-tracked links, no em dashes. The only per-person parts: {first_name} and the signed updates-only {token}.
+import { KAI_V5 } from "./copy_v5.ts";
+
 export const ROMRX_SENDER = { from: "ROMRx <hello@romrx.io>", replyTo: "hello@romrx.io" } as const;
 export const APP_BASE = "https://romrx.io/app";
+export const COPY_SOURCE = { file: "copy/kai-features-update-email-v5.md", sha256: "686010427f5c0021a902f66bfb50e51c5ddead816a0e5a3a567be9fb0acdfe87" } as const;
 
-/** Flip to true ONLY in the commit that carries Jim's approved text. */
-export const COPY_READY = false;
-export const COPY = {
-  subject: "{{SUBJECT: pending Kai draft}}",
-  preheader: "{{PREHEADER: pending Kai draft}}",
-  lines: ["{{BODY LINE 1: pending Kai draft}}", "{{BODY LINE 2: pending Kai draft}}"],
-  button: "Open ROMRx",
-  path: "/dashboard/my-protocol",
-  why: "{{WHY LINE: You're getting this because you have a ROMRx account. NEEDS STACY}}",
-  off: "{{OFF LINK: Unsubscribe from update emails. NEEDS STACY}}",
-  offNote: "{{OFF NOTE: This does not turn off your reminders. NEEDS STACY; true only with the updates scope}}",
-} as const;
+/** true since the commit that carried Kai v4 (Grant, Nov 30 2026 3:26 PM ET); now Kai v5 (Grant 3:36 PM ET). The send itself still needs FEATURES_UPDATE_SEND=on and the send body. */
+export const COPY_READY = true;
+export const COPY = KAI_V5;
+export type Variant = "U1" | "U2" | "U3";
+export const VARIANTS: readonly Variant[] = ["U1", "U2", "U3"];
+export const isVariant = (v: unknown): v is Variant => typeof v === "string" && (VARIANTS as readonly string[]).includes(v);
+const TOKEN_SLOT = "https://romrx.io/app/unsubscribe?t={token}";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export function firstName(full: string | null | undefined): string {
   const f = (full ?? "").trim().split(/\s+/)[0] ?? "";
   return f.length > 0 && f.length <= 40 ? f : "there";
 }
+/** Escape, then link https URLs (trailing . , ; : stay outside the link), hello@romrx.io, and a bare romrx.io/legal line. */
+export function linkify(raw: string): string {
+  if (raw === "romrx.io/legal") return `<a href="https://romrx.io/legal" style="color:#008080;">romrx.io/legal</a>`;
+  return esc(raw)
+    .replace(/https:\/\/[^\s<]+?(?=[.,;:]?(?:\s|$))/g, (u) => `<a href="${u}" style="color:#008080;">${u}</a>`)
+    .replace(/(^|[\s(])hello@romrx\.io/g, (_m, p) => `${p}<a href="mailto:hello@romrx.io" style="color:#008080;">hello@romrx.io</a>`);
+}
 
 export interface Built { subject: string; html: string; text: string; headers: Record<string, string>; }
-/** links.off = visible footer link (romrx.io confirm page with ?t=); links.oneClick = unsubscribe function URL for List-Unsubscribe. */
-export function buildEmail(fullName: string | null, links: { off: string; oneClick: string; headers: Record<string, string> }, postalLine: string, copy = COPY): Built {
-  const open = `${APP_BASE}${copy.path}`;
-  const hello = `Hi ${esc(firstName(fullName))},`;
+/** links.off = visible footer link (romrx.io confirm page with ?t=); links.headers = RFC 8058 one-click headers. */
+export function buildEmail(variant: Variant, fullName: string | null, links: { off: string; oneClick: string; headers: Record<string, string> }, postalLine: string): Built {
+  const body = COPY.bodies[variant].replace("{first_name}", firstName(fullName));
+  if (COPY.footer[COPY.footer.length - 1] !== postalLine) throw new Error("footer postal line differs from _shared/email_footer.ts");
+  if (!links.off.startsWith("https://romrx.io/app/unsubscribe?t=")) throw new Error("bad off link");
+  const footer = COPY.footer.map((l) => l.replace(TOKEN_SLOT, links.off));
+  const text = `${body}\n\n${footer.join("\n")}`;
+
+  const P = `font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;`;
+  const blocks = body.split(/\n\n+/).map((b) => {
+    const ls = b.split("\n");
+    if (ls.every((l) => l.startsWith("- "))) return `    <ul style="${P}padding-left:20px;">${ls.map((l) => `<li style="margin:0 0 6px;">${linkify(l.slice(2))}</li>`).join("")}</ul>`;
+    return `    <p style="${P}">${ls.map(linkify).join("<br />")}</p>`;
+  }).join("\n");
+  const foot = footer.map(linkify).join("<br />");
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f8fcfc;font-family:Inter,system-ui,sans-serif;">
-<div style="display:none;max-height:0;overflow:hidden;">${esc(copy.preheader)}</div>
+<div style="display:none;max-height:0;overflow:hidden;">${esc(COPY.preview)}</div>
 <div style="max-width:600px;margin:0 auto;padding:32px 24px;">
   <div style="margin-bottom:24px;"><span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#1a2e2e;">ROMRx</span></div>
   <div style="background:#fff;border-radius:12px;border:1px solid #cde0e0;padding:32px;">
-    <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${hello}</p>
-${copy.lines.map((l) => `    <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${esc(l)}</p>`).join("\n")}
-    <a href="${esc(open)}" style="display:inline-block;background:#1a2e2e;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:13px;font-weight:600;margin-top:8px;">${esc(copy.button)}</a>
-    <p style="font-size:12px;color:#5a7070;margin-top:24px;line-height:1.6;">${esc(copy.why)} <a href="${esc(links.off)}" style="color:#008080;">${esc(copy.off)}</a> ${esc(copy.offNote)}</p>
+${blocks}
   </div>
-  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;">${esc(postalLine)}<br /><a href="mailto:${esc(ROMRX_SENDER.replyTo)}" style="color:#008080;">${esc(ROMRX_SENDER.replyTo)}</a></p>
+  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;line-height:1.6;">${foot}</p>
 </div></body></html>`;
-  const text = [hello.replace(/&amp;/g, "&"), "", ...copy.lines, "", `${copy.button}: ${open}`, "", `${copy.why} ${copy.off}: ${links.off}`, copy.offNote, "", postalLine, ROMRX_SENDER.replyTo].join("\n");
-  return {
-    subject: copy.subject, html, text,
-    // RFC 8058 one-click, exactly as lifecycle-emails: the header URL takes a POST only; signed scoped token, no email address.
-    headers: { ...links.headers },
-  };
+  // RFC 8058 one-click, exactly as lifecycle-emails: the header URL takes a POST only; signed scoped token, no email address.
+  return { subject: COPY.subject, html, text, headers: { ...links.headers } };
 }
