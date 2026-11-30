@@ -57,10 +57,10 @@ Deno.test("handler: picks the variant per person, reports counts by variant, ski
     send: (p) => { sent.push(p); return Promise.resolve(true); }, sleep: () => Promise.resolve(), copyReadyForTest: true,
   };
   const dry = await (await handle(new Request("https://x.test/f", { method: "POST", body: "{}" }), d)).json();
-  assertEquals(dry.by_variant, { U1: 1, U2: 1, U3: 1 }); assertEquals(dry.skipped, { no_variant: 2 }); assertEquals(dry.blockers, ["no_send_body"]);
+  assertEquals(dry.by_variant, { U1: 1, U2: 1 }); assertEquals(dry.skipped, { variant_off: 1, no_variant: 2 }); assertEquals(dry.blockers, ["no_send_body"]);
   const r = await (await handle(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ send: SEND_CONFIRM }) }), d)).json();
-  assertEquals(r.results, { sent: 3, already: 0, failed: 0 });
-  assertStringIncludes(sent[0].text, "We've been busy!"); assertStringIncludes(sent[1].text, "Then $60, billed annually starting March 1, 2027, until you cancel."); assertStringIncludes(sent[2].text, "Your free assessment gave you your results.");
+  assertEquals(r.results, { sent: 2, already: 0, failed: 0 });
+  assertStringIncludes(sent[0].text, "We've been busy!"); assertStringIncludes(sent[1].text, "Then $60, billed annually starting March 1, 2027, until you cancel."); assertEquals(sent.length, 2);
 });
 
 Deno.test("Grant 3:44 and 3:48 PM ET fixes are in, word for word", () => {

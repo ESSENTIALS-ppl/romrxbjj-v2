@@ -1,6 +1,6 @@
 // features-update-email tests (Nov 30 2026). No network: every dependency is a fake.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { type Deps, EMAIL_ID, handle, EXCLUDED_USER_IDS, MAX_RECIPIENTS, type Recipient, SEND_CONFIRM, UNSUB_SCOPE } from "../source/handler.ts";
+import { type Deps, EMAIL_ID, handle, EXCLUDED_USER_IDS, MAX_RECIPIENTS, type Recipient, SEND_CONFIRM, UNSUB_SCOPE, VARIANTS_OFF } from "../source/handler.ts";
 import { COPY_READY } from "../source/email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { verifyUnsubToken } from "../_shared/unsub_token.ts";
@@ -123,7 +123,7 @@ Deno.test("first name: from full_name, else 'there' (never the address)", async 
 });
 
 Deno.test("Grant 4:19 PM ET: the unflagged smoke-test account is skipped by full id (and only that id)", async () => {
-  assertEquals([...EXCLUDED_USER_IDS], ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd"]);
+  assertEquals([...EXCLUDED_USER_IDS][0], "e60cdb1c-c0e2-4e0d-809e-adcafe6facfd");
   const smoke = { ...rec(1), user_id: "e60cdb1c-c0e2-4e0d-809e-adcafe6facfd" };
   const upper = { ...rec(2), user_id: "E60CDB1C-C0E2-4E0D-809E-ADCAFE6FACFD" };
   const near = { ...rec(3), user_id: "e60cdb1c-0000-4000-8000-000000000000" };
@@ -132,4 +132,27 @@ Deno.test("Grant 4:19 PM ET: the unflagged smoke-test account is skipped by full
   assertEquals(r.skipped, { test_account: 2 });
   assertEquals(r.results, { sent: 1, already: 0, failed: 0 });
   assertEquals(sent.length, 1);
+});
+
+Deno.test("Jim 5:07 PM ET: the four Sep 21 bulk-import rows are skipped by full id; same-prefix ids still send", async () => {
+  const BULK = ["48a9640d-bb65-4043-9001-291c5bcf728f", "d637d856-98ec-428a-a167-08bcdabfcf48", "79c4cf6a-d09e-4803-8c8f-694859f8e27d", "569ac141-cd8a-4bb8-a422-5aa148439928"];
+  assertEquals([...EXCLUDED_USER_IDS], ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd", ...BULK]);
+  const list = [...BULK.map((id, i) => ({ ...rec(10 + i), user_id: id })), ...BULK.map((id, i) => ({ ...rec(20 + i), user_id: `${id.slice(0, 8)}-0000-4000-8000-000000000000` }))];
+  const { d, sent } = deps(list);
+  const r = await (await handle(post({ send: SEND_CONFIRM }), d)).json();
+  assertEquals(r.skipped, { test_account: 4 });
+  assertEquals(r.results, { sent: 4, already: 0, failed: 0 });
+  assertEquals(sent.length, 4);
+});
+
+Deno.test("Jim 5:08 PM ET: U3 is off. A U3 recipient is never sent (screen guard), whatever the id; U1/U2 still send", async () => {
+  assertEquals([...VARIANTS_OFF], ["U3"]);
+  const list = [{ ...rec(1), variant: "U3" }, { ...rec(2), variant: "U3" }, { ...rec(3), variant: "U1" }, { ...rec(4), variant: "U2" }];
+  const { d, sent } = deps(list);
+  const dry = await (await handle(post({}), d)).json();
+  assertEquals(dry.by_variant, { U1: 1, U2: 1 }); assertEquals(dry.skipped, { variant_off: 2 });
+  const r = await (await handle(post({ send: SEND_CONFIRM }), d)).json();
+  assertEquals(r.results, { sent: 2, already: 0, failed: 0 });
+  assertEquals(sent.length, 2);
+  for (const s of sent as Array<{ text: string }>) assert(!s.text.includes("Your free assessment gave you your results."));
 });
