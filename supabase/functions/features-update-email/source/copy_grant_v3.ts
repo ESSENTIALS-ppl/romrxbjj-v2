@@ -1,6 +1,6 @@
-// GENERATED from copy/features-update-email-grant-v2.md (sha256 e5ac77971fa57e1195a99e44678283cee135949ab560e623432f807813d99343), word for word.
-// Source: Grant rewrites v1 ef8908f8 EMAIL 5 + Grant's 3:44 PM ET fixes. Do not hand-edit; test/copy.test.ts re-parses the .md.
-export const GRANT_V2 = {
+// GENERATED from copy/features-update-email-grant-v3.md (sha256 dffeb8a1784bf4e37fd27b20c57c5d9040e3f2d52fa92c5fbf0f561e25ab4934), word for word.
+// Source: Grant rewrites v1 ef8908f8 EMAIL 5 + Grant's 3:44 and 3:48 PM ET fixes. Do not hand-edit; test/copy.test.ts re-parses the .md.
+export const GRANT_V3 = {
   "subject": "New in ROMRx: reminders that find you",
   "preview": "Plus a fresh look at your progress in My Body.",
   "bodies": {
@@ -9,7 +9,7 @@ export const GRANT_V2 = {
     "U3": "Hi {first_name},\n\nYour free assessment gave you your results. ROMRx Base takes it further with your Personalized Readiness Protocol, plus some fun new tools:\n\n- Plan day emails and phone notifications at a time you pick, plus check-in and retest reminders.\n- Add to my calendar: your next retest date, on your calendar. Retests are every 6 weeks.\n- My Body: see where you started next to where you are now.\n- ROMBot, your helper, knows today's session and your latest body score.\n\nYour assessment saves as you go, so you can finish on any device within 48 hours.\n\nYou add a card when you unlock ROMRx Base. ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.\n\nGet started: https://romrx.io/app\n\nWe can't wait to see you in there.\nThe ROMRx team"
   },
   "footer": [
-    "Adjust email settings here (https://romrx.io/app/unsubscribe?t={token})",
+    "Unsubscribe or adjust email settings here (https://romrx.io/app/unsubscribe?t={token})",
     "ROMRx LLC, 6605 Longshore Street, Suite 240, Dublin, OH 43017-2774"
   ]
 } as const;

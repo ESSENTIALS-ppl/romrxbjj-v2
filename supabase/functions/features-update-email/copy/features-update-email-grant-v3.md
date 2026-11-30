@@ -1,7 +1,7 @@
-# ROMRx features update email, Grant rewrite v2 (from grant-rewrites-v1.md ef8908f8 EMAIL 5, with Grant's 3:44 PM ET fixes). DRAFT ONLY, nothing sends until Jim approves final text.
+# ROMRx features update email, Grant rewrite v3 (= grant v2 e5ac7797 with the footer link words "Unsubscribe or adjust email settings here", Grant 3:48 PM ET). DRAFT ONLY, nothing sends until Jim approves final text.
 
 Source: /workspace/research/auto-emails/grant-rewrites-v1.md sha256 ef8908f8707e0384af99c9a35565d81d6fd25406a7234d0b07388df26b34f244, EMAIL 5.
-Changes (Grant, Nov 30 2026 3:44 PM ET): (1) U1/U2 phone line; (2) U3 price line = live sentence, then the cancel line; (3) U2 = U1 with the price line just before "Turn on plan day emails:"; (4) the settings link counts as the single link in U1/U2; footer = "Adjust email settings here" plus the postal line in every version.
+Changes (Grant, Nov 30 2026 3:44 PM ET): (1) U1/U2 phone line; (2) U3 price line = live sentence, then the cancel line; (3) U2 = U1 with the price line just before "Turn on plan day emails:"; (4) the settings link counts as the single link in U1/U2; footer = "Adjust email settings here" plus the postal line in every version. v3 (Grant 3:48 PM ET): footer words are "Unsubscribe or adjust email settings here", link on the whole phrase, then the postal line, identical in U1/U2/U3.
 Assembled by Avery. {first_name} and {token} are filled per person by the sender.
 
 Subject (all): New in ROMRx: reminders that find you
@@ -77,7 +77,7 @@ The ROMRx team
 ---
 ## Footer (all variants)
 
-Adjust email settings here (https://romrx.io/app/unsubscribe?t={token})
+Unsubscribe or adjust email settings here (https://romrx.io/app/unsubscribe?t={token})
 ROMRx LLC, 6605 Longshore Street, Suite 240, Dublin, OH 43017-2774
 
 ---

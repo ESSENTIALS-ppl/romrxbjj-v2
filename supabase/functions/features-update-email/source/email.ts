@@ -1,18 +1,18 @@
 // features-update-email copy and HTML (Nov 30 2026). BUILD ONLY. Nothing has been sent.
-// Words: Grant rewrite v2 (features-update-email-grant-v2.md, sha256 e5ac7797...), word for word, via source/copy_grant_v2.ts (generated; test/copy.test.ts re-parses the .md).
+// Words: Grant rewrite v3 (features-update-email-grant-v3.md, sha256 dffeb8a1...), word for word, via source/copy_grant_v3.ts (generated; test/copy.test.ts re-parses the .md).
 // Same sender, postal footer and one-click headers as lifecycle-emails (Base brand). No scores, no tracking pixels,
 // no click-tracked links, no em dashes. The only per-person parts: {first_name} and the signed updates-only {token}.
-import { GRANT_V2 } from "./copy_grant_v2.ts";
+import { GRANT_V3 } from "./copy_grant_v3.ts";
 
 export const ROMRX_SENDER = { from: "ROMRx <hello@romrx.io>", replyTo: "hello@romrx.io" } as const;
 export const APP_BASE = "https://romrx.io/app";
-export const COPY_SOURCE = { file: "copy/features-update-email-grant-v2.md", sha256: "e5ac77971fa57e1195a99e44678283cee135949ab560e623432f807813d99343" } as const;
+export const COPY_SOURCE = { file: "copy/features-update-email-grant-v3.md", sha256: "dffeb8a1784bf4e37fd27b20c57c5d9040e3f2d52fa92c5fbf0f561e25ab4934" } as const;
 
 /** Set only in its own commit after Vera passes. The send itself still needs FEATURES_UPDATE_SEND=on and the send body. */
-// Grant rewrite v2 wired word for word (Grant, Nov 30 2026 3:44 PM ET). COPY_READY flips to true only in its own commit
-// after the Vera check on this text is all PASS (EVIDENCE-v5). The handler refuses to send while false.
+// Grant rewrite v3 wired word for word (Grant, Nov 30 2026 3:48 PM ET). COPY_READY flips to true only in its own commit
+// after the Vera check on this text is all PASS (EVIDENCE-v6). The handler refuses to send while false.
 export const COPY_READY = false;
-export const COPY = GRANT_V2;
+export const COPY = GRANT_V3;
 export type Variant = "U1" | "U2" | "U3";
 export const VARIANTS: readonly Variant[] = ["U1", "U2", "U3"];
 export const isVariant = (v: unknown): v is Variant => typeof v === "string" && (VARIANTS as readonly string[]).includes(v);
