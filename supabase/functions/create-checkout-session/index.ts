@@ -40,6 +40,7 @@ import {
   disclosureSport, disclosureSportPaid, inFreePeriod,
 } from "../_shared/arl_copy.ts";
 import { dropSportFields, packGateDecision, packsCheckoutOpen, packsClosedBody, PACKS_CLOSED_STATUS, planBaseCheckout, planUnlockTrialEndUnix } from "./packs_gate.ts";
+import { FAMILY_COMP_STATUS, familyCompCheckoutBody, lookupFamilyComp } from "../_shared/family_comp.ts";
 const SUPABASE_URL  = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY   = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY      = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -159,6 +160,16 @@ async function claimLead(
   }
   return { ok: true };
 }
+async function refuseFamilyComp(
+  admin: ReturnType<typeof createClient>,
+  userId: string | null | undefined,
+): Promise<Response | null> {
+  const lookup = await lookupFamilyComp(admin, userId);
+  if (lookup === "yes") return json(FAMILY_COMP_STATUS, familyCompCheckoutBody());
+  if (lookup === "unavailable") return json(500, { error: "account_lookup_failed" });
+  return null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST")     return json(405, { error: "Method not allowed" });
@@ -207,6 +218,10 @@ Deno.serve(async (req: Request) => {
     {
       const baseCaller = await getCallerUser(admin, req);
       if (!baseCaller || baseCaller.id !== body.user_id) return json(401, { error: "auth_required" });
+    }
+    {
+      const held = await refuseFamilyComp(admin, body.user_id);
+      if (held) return held;
     }
     if (body.lead_token) {
       const claim = await claimLead(admin, body.lead_token, body.user_id, body.email);
@@ -347,6 +362,10 @@ Deno.serve(async (req: Request) => {
     const callerU = await getCallerUser(admin, req);
     const userId = callerU?.id ?? null;
     if (!userId) return json(404, { error: "invalid_token" });
+    {
+      const held = await refuseFamilyComp(admin, userId);
+      if (held) return held;
+    }
     const authHeader = req.headers.get("Authorization") ?? "";
     const asUser = createClient(SUPABASE_URL, ANON_KEY, {
       auth: { persistSession: false },
@@ -479,6 +498,10 @@ Deno.serve(async (req: Request) => {
     let userId = body.user_id ?? null;
     if (!userId) userId = await getCallerUserId(admin, req);
     if (!userId || !body.email) return json(400, { error: "user_id and email required" });
+    {
+      const held = await refuseFamilyComp(admin, userId);
+      if (held) return held;
+    }
     const gym = (body.gym ?? "").trim();
     const meta: Record<string, string> = {
       plan: "coach",

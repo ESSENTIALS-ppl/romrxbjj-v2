@@ -40,6 +40,7 @@ import {
   ARL_ACK_VERSION, SPORT_PACK_NAMES, formatUsd, ackSubject, ackHtml, ackText,
   ackSportSubject, ackSportHtml, ackSportText,
 } from "../_shared/arl_copy.ts";
+import { lookupFamilyComp, shouldCancelUnexpectedFamilyCompSub, shouldHoldFamilyCompBilling } from "../_shared/family_comp.ts";
 
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 // keyfix-20261028: read STRIPE_SECRET_KEY first (the name that exists), then legacy lowercase. || not ??, so an empty value falls through.
@@ -404,6 +405,23 @@ async function eventUserEmail(supabase: ReturnType<typeof createClient>, obj: Re
   return details?.email ?? null;
 }
 
+async function familyCompHold(
+  supabase: ReturnType<typeof createClient>,
+  userId: string | null | undefined,
+  eventType: string,
+  subId?: string | null,
+  stripeStatus?: string | null,
+): Promise<boolean> {
+  const lookup = await lookupFamilyComp(supabase, userId);
+  if (!shouldHoldFamilyCompBilling(lookup)) return false;
+  if (subId && shouldCancelUnexpectedFamilyCompSub(lookup, eventType, stripeStatus)) {
+    try { await cancelStripeSub(subId); }
+    catch (e) { console.error("family_comp unexpected-sub cancel failed", String(userId ?? "").slice(0, 8), String(e)); }
+  }
+  console.log("family_comp: skipped billing event", eventType, String(userId ?? "").slice(0, 8), lookup);
+  return true;
+}
+
 Deno.serve(async (req: Request) => {
   if (!STRIPE_WEBHOOK_SECRET) {
     return new Response("Webhook secret not configured", { status: 500 });
@@ -477,6 +495,9 @@ Deno.serve(async (req: Request) => {
     const purpose = (meta.purpose ?? "").toLowerCase();
 
     if (purpose === "base" && meta.user_id) {
+      if (await familyCompHold(supabase, meta.user_id, type, subId)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       // guard-20261028: never write NULL, and never let the 365-day fallback overwrite an existing future expiry.
       const basePatch: Record<string, unknown> = {
         stripe_customer_id: customerId,
@@ -550,6 +571,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (purpose === "sport_unlock" && meta.user_id && meta.sport) {
+      if (await familyCompHold(supabase, meta.user_id, type, subId)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       await supabase.from("sport_entitlements").upsert({
         user_id: meta.user_id,
         sport: meta.sport,
@@ -605,6 +629,9 @@ Deno.serve(async (req: Request) => {
     const gym        = meta.gym ?? "";
 
     if (userId) {
+      if (await familyCompHold(supabase, userId, type, subId)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       if (plan === "coach") {
         await supabase.from("users").upsert({
           id: userId, email,
@@ -665,6 +692,10 @@ Deno.serve(async (req: Request) => {
       }
 
     } else if (email) {
+      const { data: byEmail } = await supabase.from("users").select("id").eq("email", email).maybeSingle();
+      if (byEmail?.id && await familyCompHold(supabase, byEmail.id, type, subId)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       await supabase.from("users").update({
         stripe_customer_id: customerId,
         stripe_subscription_id: subId ?? null,
@@ -685,6 +716,9 @@ Deno.serve(async (req: Request) => {
     const userId     = meta.user_id ?? meta.supabase_user_id ?? null;
 
     if (purpose === "base" && userId) {
+      if (await familyCompHold(supabase, userId, type, subId, stripeStatus)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       // Jim 2026-09-29 (decision c): on cancel, Base access ends IMMEDIATELY (free period included). A scheduled
       // cancel (cancel_at_period_end / cancel_at, e.g. portal still in period-end mode) is converted to an immediate
       // Stripe cancel with no proration, and access is revoked now. Status canceled revokes too.
@@ -746,6 +780,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (purpose === "sport_unlock" && userId && meta.sport) {
+      if (await familyCompHold(supabase, userId, type, subId, stripeStatus)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       await supabase.from("sport_entitlements").upsert({
         user_id: userId,
         sport: meta.sport,
@@ -776,8 +813,15 @@ Deno.serve(async (req: Request) => {
     if (goodStanding) patch.paywall_frozen_until = null;
 
     if (userId) {
+      if (await familyCompHold(supabase, userId, type, subId, stripeStatus)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       await supabase.from("users").update(patch).eq("id", userId);
     } else {
+      const { data: byCus } = await supabase.from("users").select("id").eq("stripe_customer_id", customerId).maybeSingle();
+      if (byCus?.id && await familyCompHold(supabase, byCus.id, type, subId, stripeStatus)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       await supabase.from("users").update(patch).eq("stripe_customer_id", customerId);
     }
   }
@@ -790,6 +834,9 @@ Deno.serve(async (req: Request) => {
     const userId     = meta.user_id ?? meta.supabase_user_id ?? null;
 
     if (purpose === "base" && userId) {
+      if (await familyCompHold(supabase, userId, type, subId, "canceled")) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       // Jim lock 2026-09-08: Base cancel → sport packs cancel too (replaces Option 3)
       await supabase.from("users").update({
         base_status: "canceled",
@@ -806,6 +853,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (purpose === "sport_unlock" && userId && meta.sport) {
+      if (await familyCompHold(supabase, userId, type, subId, "canceled")) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       await supabase.from("sport_entitlements").update({
         status: "canceled",
       }).eq("user_id", userId).eq("sport", meta.sport);
@@ -814,6 +864,10 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
     }
 
+    const { data: delCus } = await supabase.from("users").select("id").eq("stripe_customer_id", customerId).maybeSingle();
+    if (delCus?.id && await familyCompHold(supabase, delCus.id, type, subId, "canceled")) {
+      return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+    }
     await supabase.from("users").update({
       subscription_status: "canceled",
       paywall_frozen_until: null,
@@ -829,6 +883,7 @@ Deno.serve(async (req: Request) => {
       const { data: baseRows } = await supabase.from("users").select("id, email")
         .eq("base_stripe_subscription_id", subId).neq("base_status", "canceled");
       for (const b of baseRows ?? []) {
+        if (await familyCompHold(supabase, b.id, type, subId)) continue;
         await supabase.from("users").update({ base_status: "past_due" }).eq("id", b.id);
         await sendEmail(BRAND_HQ, JIM_EMAIL, `Base payment FAILED: ${b.email}`,
           `<p>Base invoice payment failed. base_status set to past_due.</p><p><strong>User ID:</strong> ${b.id}<br><strong>Subscription:</strong> ${subId}<br><strong>Customer:</strong> ${customerId}</p>`);
@@ -842,6 +897,9 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (u) {
+      if (await familyCompHold(supabase, u.id, type, subId)) {
+        return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+      }
       const now = Date.now();
       const existingDeadline = u.paywall_frozen_until ? new Date(u.paywall_frozen_until).getTime() : 0;
 
@@ -886,6 +944,7 @@ Deno.serve(async (req: Request) => {
       if (baseRows && baseRows.length) {
         const newExpiry = await periodEndFromSubscription(stripe, subId);
         for (const b of baseRows) {
+          if (await familyCompHold(supabase, b.id, type, subId)) continue;
           const patch: Record<string, unknown> = { base_status: "active" };
           if (newExpiry) patch.base_expiry = newExpiry;
           await supabase.from("users").update(patch).eq("id", b.id);
@@ -894,6 +953,10 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const { data: payCus } = await supabase.from("users").select("id").eq("stripe_customer_id", customerId).maybeSingle();
+    if (payCus?.id && await familyCompHold(supabase, payCus.id, type, subId)) {
+      return new Response(JSON.stringify({ received: true, family_comp: true }), { headers: { "Content-Type": "application/json" } });
+    }
     await supabase.from("users").update({
       subscription_status: "active",
       paywall_frozen_until: null,
