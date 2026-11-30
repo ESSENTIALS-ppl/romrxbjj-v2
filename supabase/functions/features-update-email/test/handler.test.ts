@@ -1,6 +1,6 @@
 // features-update-email tests (Nov 30 2026). No network: every dependency is a fake.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { type Deps, EMAIL_ID, handle, EXCLUDED_USER_IDS, MAX_RECIPIENTS, type Recipient, SEND_CONFIRM, UNSUB_SCOPE } from "../source/handler.ts";
+import { type Deps, EMAIL_ID, handle, EXCLUDED_USER_IDS, MAX_RECIPIENTS, type Recipient, SEND_CONFIRM, UNSUB_SCOPE, VARIANTS_OFF } from "../source/handler.ts";
 import { COPY_READY } from "../source/email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { verifyUnsubToken } from "../_shared/unsub_token.ts";
@@ -143,4 +143,16 @@ Deno.test("Jim 5:07 PM ET: the four Sep 21 bulk-import rows are skipped by full 
   assertEquals(r.skipped, { test_account: 4 });
   assertEquals(r.results, { sent: 4, already: 0, failed: 0 });
   assertEquals(sent.length, 4);
+});
+
+Deno.test("Jim 5:08 PM ET: U3 is off. A U3 recipient is never sent (screen guard), whatever the id; U1/U2 still send", async () => {
+  assertEquals([...VARIANTS_OFF], ["U3"]);
+  const list = [{ ...rec(1), variant: "U3" }, { ...rec(2), variant: "U3" }, { ...rec(3), variant: "U1" }, { ...rec(4), variant: "U2" }];
+  const { d, sent } = deps(list);
+  const dry = await (await handle(post({}), d)).json();
+  assertEquals(dry.by_variant, { U1: 1, U2: 1 }); assertEquals(dry.skipped, { variant_off: 2 });
+  const r = await (await handle(post({ send: SEND_CONFIRM }), d)).json();
+  assertEquals(r.results, { sent: 2, already: 0, failed: 0 });
+  assertEquals(sent.length, 2);
+  for (const s of sent as Array<{ text: string }>) assert(!s.text.includes("Your free assessment gave you your results."));
 });

@@ -28,7 +28,11 @@ export const EXCLUDED_USER_IDS = [
 export interface Recipient { user_id: string; email: string | null; full_name: string | null; marketing_opt_out: boolean | null; updates_opt_out: boolean | null;
   /** U1 legacy free, U2 Base with a card, U3 never unlocked Base (SQL); anything else is skipped (no_variant). */
   variant: string | null; }
-export type Skip = "no_email" | "marketing_opt_out" | "updates_opt_out" | "test_account" | "deletion_requested" | "no_variant";
+export type Skip = "no_email" | "marketing_opt_out" | "updates_opt_out" | "test_account" | "deletion_requested" | "no_variant" | "variant_off";
+/** U3 (never unlocked Base) is CANCELLED (Jim 5:08 PM ET via Grant): it goes to no one, even if accounts match later.
+ *  The SQL no longer returns U3 either; this guard holds even if it did. */
+export const VARIANTS_OFF: readonly string[] = ["U3"];
+export const variantOff = (v: string | null | undefined) => typeof v === "string" && VARIANTS_OFF.includes(v);
 
 export interface Deps {
   env: (k: string) => string | undefined;
@@ -60,6 +64,7 @@ export async function screen(r: Recipient, d: Pick<Deps, "isTest" | "deletionReq
   if ((EXCLUDED_USER_IDS as readonly string[]).includes(r.user_id.toLowerCase())) return "test_account";
   if (await d.isTest(email)) return "test_account";
   if (await d.deletionRequested(r.user_id)) return "deletion_requested";
+  if (variantOff(r.variant)) return "variant_off";
   if (!isVariant(r.variant)) return "no_variant";
   return null;
 }
@@ -97,6 +102,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
 
   const res = { sent: 0, already: 0, failed: 0 };
   for (const r of eligible) {
+    if (variantOff(r.variant)) { res.failed++; continue; } // second guard: an off variant never builds or sends
     const token = await mintUpdatesToken(secret, r.user_id);
     if (!token) { res.failed++; continue; } // fail closed: no opt-out link, no email
     const built = buildEmail(r.variant as Variant, r.full_name, updatesLinks(token), POSTAL_LINE);

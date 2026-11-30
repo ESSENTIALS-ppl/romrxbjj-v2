@@ -18,7 +18,7 @@ as $$
   select u.id, u.email, u.full_name, coalesce(u.marketing_opt_out, false), coalesce(u.updates_opt_out, false),
          case when u.grandfathered_at is not null then 'U1'
               when u.base_stripe_subscription_id is not null and u.base_status = 'active' then 'U2'
-              when u.base_status = 'inactive' then 'U3'
+              -- U3 (never unlocked Base, base_status inactive) is CANCELLED (Jim 5:08 PM ET via Grant): no U3 rows, ever.
          end
   from public.users u
   join auth.users au on au.id = u.id

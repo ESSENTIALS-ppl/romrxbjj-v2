@@ -80,7 +80,7 @@ const v1 = (await q(`select left(user_id::text,8) p, variant from public.feature
 await db.query(`update public.users set grandfathered_at=null, base_stripe_subscription_id=null, base_status='inactive' where id=$1`, [u('aaaaaaa1')])
 await db.query(`update public.users set base_stripe_subscription_id=null, base_status='trialing' where id=$1`, [u('aaaaaaa2')])
 const v2 = (await q(`select left(user_id::text,8) p, variant from public.features_update_recipients() order by 1`)).map(r=>`${r.p}:${r.variant}`)
-check('variant: U1 legacy, U2 card, U3 inactive, null otherwise', JSON.stringify(v1)==='["aaaaaaa1:U1","aaaaaaa2:U2"]' && JSON.stringify(v2)==='["aaaaaaa1:U3","aaaaaaa2:null"]', JSON.stringify({v1,v2}))
+check('variant: U1 legacy, U2 card; inactive (old U3) and anything else null (U3 cancelled)', JSON.stringify(v1)==='["aaaaaaa1:U1","aaaaaaa2:U2"]' && JSON.stringify(v2)==='["aaaaaaa1:null","aaaaaaa2:null"]', JSON.stringify({v1,v2}))
 const fx = await q(`select has_function_privilege('anon','public.features_update_recipients()','execute') a, has_function_privilege('authenticated','public.features_update_recipients()','execute') b, has_function_privilege('service_role','public.features_update_recipients()','execute') c, has_function_privilege('anon','public.features_update_call(boolean)','execute') d, has_function_privilege('authenticated','public.features_update_call(boolean)','execute') e`)
 check('recipients: service_role only; call: not anon/authenticated', !fx[0].a && !fx[0].b && fx[0].c && !fx[0].d && !fx[0].e, JSON.stringify(fx))
 await q(`select public.features_update_call()`); await q(`select public.features_update_call(true)`)
