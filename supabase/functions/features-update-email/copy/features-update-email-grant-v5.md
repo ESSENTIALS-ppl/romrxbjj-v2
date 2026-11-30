@@ -1,4 +1,4 @@
-# ROMRx features update email, Grant rewrite v3 (= grant v2 e5ac7797 with the footer link words "Unsubscribe or adjust email settings here", Grant 3:48 PM ET). DRAFT ONLY, nothing sends until Jim approves final text.
+# ROMRx features update email, Grant rewrite v5 (= grant v3 dffeb8a1 with the U2 and U3 price lines from Jim 4:09 PM ET via Grant, word for word; U1 unchanged). DRAFT ONLY, nothing sends until Jim approves final text.
 
 Source: /workspace/research/auto-emails/grant-rewrites-v1.md sha256 ef8908f8707e0384af99c9a35565d81d6fd25406a7234d0b07388df26b34f244, EMAIL 5.
 Changes (Grant, Nov 30 2026 3:44 PM ET): (1) U1/U2 phone line; (2) U3 price line = live sentence, then the cancel line; (3) U2 = U1 with the price line just before "Turn on plan day emails:"; (4) the settings link counts as the single link in U1/U2; footer = "Adjust email settings here" plus the postal line in every version. v3 (Grant 3:48 PM ET): footer words are "Unsubscribe or adjust email settings here", link on the whole phrase, then the postal line, identical in U1/U2/U3.
@@ -43,7 +43,7 @@ We've been busy! Here's what's new in ROMRx Base:
 - Sessions your way: pick Quick, Standard or Full, then follow along with a timer and a switch sides cue.
 - ROMBot, your helper, now knows today's session and your latest body score.
 
-ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
+ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60, billed annually starting March 1, 2027, until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
 
 Turn on plan day emails: https://romrx.io/app/dashboard/settings
 
@@ -66,7 +66,7 @@ Your free assessment gave you your results. ROMRx Base takes it further with you
 
 Your assessment saves as you go, so you can finish on any device within 48 hours.
 
-You add a card when you unlock ROMRx Base. ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
+You add a card when you unlock ROMRx Base. ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60, billed annually starting March 1, 2027, until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.
 
 Get started: https://romrx.io/app
 
