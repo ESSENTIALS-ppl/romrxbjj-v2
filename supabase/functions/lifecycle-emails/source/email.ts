@@ -3,6 +3,7 @@
 // No scores, joint names or mood words in subject or preheader. No tracking pixels. No click-tracked links. No em dashes.
 import type { Due, Kind } from "./logic.ts";
 import { SCORE_LABEL } from "./score.ts";
+import { footerHtml, footerText, PREFS_FOOTER_TEXT } from "./footer.ts";
 
 /** P1-08: the one Base lifecycle sender, used for every email kind a Base user gets. Sport-pack brands keep their own senders. */
 export const ROMRX_SENDER = { from: "ROMRx <hello@romrx.io>", replyTo: "hello@romrx.io" } as const;
@@ -118,7 +119,7 @@ export function copyFor(d: Due, brand?: Brand): CopySpec {
     void brand;
     return {
       subject: LAPSED_V15.subject, preheader: LAPSED_V15.preheader, lines: [...LAPSED_V15.lines],
-      button: LAPSED_V15.button, path: LAPSED_V15.path, why: "", off: LAPSED_V15.offKindLabel, sentTo: false,
+      button: LAPSED_V15.button, path: LAPSED_V15.path, why: "", off: PREFS_FOOTER_TEXT, sentTo: false,
     };
   }
   const c = COPY[d.kind as StaticKind];
@@ -128,7 +129,7 @@ export function copyFor(d: Due, brand?: Brand): CopySpec {
 export interface Built { subject: string; html: string; text: string; headers: Record<string, string>; }
 
 /** v15 lapsed email (Grant rewrites v1, /workspace/research/auto-emails/grant-rewrites-v1.md sha256 ef8908f8..., EMAIL 2), word for word.
- *  No settings line, no next-check line, one short footer: the lapsed-scope link (Plan day reminders) and the all link, then the postal line.
+ *  No settings line, no next-check line. Footer (Jim 3:43 PM / Grant 3:48 PM ET): footer.ts, one link with the lapsed-scope token, then the postal line.
  *  Links use the brand's own site (base romrx.io/app, bjj romrxbjj.com, bodybuilding romrxbodybuilding.com). NOT SENT until Jim approves. */
 export const LAPSED_V15 = {
   subject: "Your ROMRx plan is still here",
@@ -136,7 +137,6 @@ export const LAPSED_V15 = {
   lines: ["Good news: your plan saved your spot. Today's session is ready and waiting, and today is a great day to jump back in."],
   button: "Open today's session", path: "/dashboard/my-protocol",
   signoff: ["We're cheering you on.", "The ROMRx team"],
-  offKindLabel: "Turn off plan day reminders", offAllLabel: "all ROMRx emails except account and billing notices",
 } as const;
 export function buildLapsedV15(d: Due, brand: Brand, links: { offKind: string; offAll: string; oneClick: string }, postalLine: string): Built {
   const c = LAPSED_V15;
@@ -154,16 +154,17 @@ ${c.lines.map((l) => P(esc(l))).join("\n")}
     <a href="${esc(open)}" style="display:inline-block;background:#1a2e2e;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:13px;font-weight:600;margin:8px 0 16px;">${esc(c.button)}</a>
 ${P(c.signoff.map(esc).join("<br />"))}
   </div>
-  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;line-height:1.6;"><a href="${esc(links.offKind)}" style="color:#008080;">${esc(c.offKindLabel)}</a> or <a href="${esc(links.offAll)}" style="color:#008080;">${esc(c.offAllLabel)}</a>.<br />${esc(postalLine)}</p>
+  ${footerHtml(links.offKind, postalLine)}
 </div></body></html>`;
-  const text = [hello, "", ...c.lines, "", `${c.button}: ${open}`, "", ...c.signoff, "",
-    `${c.offKindLabel} (${links.offKind}) or ${c.offAllLabel} (${links.offAll}).`, postalLine].join("\n");
+  const text = [hello, "", ...c.lines, "", `${c.button}: ${open}`, "", ...c.signoff, "", ...footerText(links.offKind, postalLine)].join("\n");
   return { subject: c.subject, html, text, headers: { "List-Unsubscribe": `<${links.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
 }
 
 export function buildEmail(d: Due, brand: Brand, links: { offKind: string; offAll: string; oneClick: string }, postalLine: string): Built {
   if (d.kind === "lapsed") return buildLapsedV15(d, brand, links, postalLine); // v15 words (Grant rewrites v1, EMAIL 2)
   const c = copyFor(d, brand);
+  // v15 (Jim 3:43 PM / Grant 3:48 PM ET): the retest gets the one short footer (footer.ts). Other kinds keep the v14 footer.
+  const shortFooter = d.kind === "retest";
   const open = `${brand.appBase}${c.path}`;
   const hello = `Hi ${esc(d.first_name)},`;
   const after = (c.afterButton ?? []).map((l) => `    <p style="font-size:12px;color:#5a7070;margin-top:16px;line-height:1.6;">${esc(l)}</p>`).join("\n");
@@ -177,15 +178,18 @@ export function buildEmail(d: Due, brand: Brand, links: { offKind: string; offAl
     <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${hello}</p>
 ${c.lines.map((l) => `    <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${esc(l)}</p>`).join("\n")}
     <a href="${esc(open)}" style="display:inline-block;background:#1a2e2e;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:13px;font-weight:600;margin-top:8px;">${esc(c.button)}</a>${after ? "\n" + after : ""}
-    <p style="font-size:12px;color:#5a7070;margin-top:24px;line-height:1.6;">${esc(c.why)} <a href="${esc(links.offKind)}" style="color:#008080;">${esc(c.off)}</a></p>
+${shortFooter ? "  </div>\n  " + footerHtml(links.offKind, postalLine) : `    <p style="font-size:12px;color:#5a7070;margin-top:24px;line-height:1.6;">${esc(c.why)} <a href="${esc(links.offKind)}" style="color:#008080;">${esc(c.off)}</a></p>
     <p style="font-size:12px;color:#5a7070;line-height:1.6;"><a href="${esc(links.offAll)}" style="color:#008080;">${esc(ALL_OFF_TEXT)}</a></p>
   </div>
-  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;">${esc(postalLine)}<br /><a href="mailto:${esc(brand.replyTo)}" style="color:#008080;">${esc(brand.replyTo)}</a>${c.sentTo ? `<br />${esc(sentTo)}` : ""}</p>
+  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;">${esc(postalLine)}<br /><a href="mailto:${esc(brand.replyTo)}" style="color:#008080;">${esc(brand.replyTo)}</a>${c.sentTo ? `<br />${esc(sentTo)}` : ""}</p>`}
 </div></body></html>`;
   const textParts = [hello.replace(/&amp;/g, "&"), "", ...c.lines, "", `${c.button}: ${open}`];
   if (c.afterButton?.length) textParts.push("", ...c.afterButton);
-  textParts.push("", `${c.why} ${c.off}: ${links.offKind}`, `${ALL_OFF_TEXT}: ${links.offAll}`, "", postalLine);
-  if (c.sentTo) textParts.push(brand.replyTo, sentTo);
+  if (shortFooter) textParts.push("", ...footerText(links.offKind, postalLine));
+  else {
+    textParts.push("", `${c.why} ${c.off}: ${links.offKind}`, `${ALL_OFF_TEXT}: ${links.offAll}`, "", postalLine);
+    if (c.sentTo) textParts.push(brand.replyTo, sentTo);
+  }
   const text = textParts.join("\n");
   return {
     subject: c.subject, html, text,

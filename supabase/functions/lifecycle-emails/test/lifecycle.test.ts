@@ -142,7 +142,9 @@ Deno.test("email: no scores/health words in subject or preheader, no pixels, no 
     assertFalse(/\u2014|\u2013/.test(b.html + b.text + b.subject));
     assertEquals(b.headers["List-Unsubscribe"], "<https://x.test/u?t=A&b=bjj>");
     assertEquals(b.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
-    assert(b.html.includes("t=B") && b.html.includes("t=A") && b.text.includes("t=B"));
+    // v15: the retest has one footer link (its own token A); protocol and digest keep both opt-outs.
+    if (k === "retest") assert(b.html.includes("t=A") && !b.html.includes("t=B") && b.text.includes("Unsubscribe or adjust email settings here (https://x.test/c?t=A)"));
+    else assert(b.html.includes("t=B") && b.html.includes("t=A") && b.text.includes("t=B"));
     assert(b.html.includes("6605 Longshore Street"));
     assertFalse(/mood/i.test(b.html + b.text));
     assertFalse(b.html.includes("alex@example.com") && b.headers["List-Unsubscribe"].includes("@"));
@@ -296,7 +298,8 @@ Deno.test("P1-16 lapsed v15 words (Grant rewrites v1, replaces Stacy P1-16 words
   assertEquals(copyFor({ kind: "lapsed", user_id: U1, email: "user@example.com", first_name: "Alex", active_sport: "general", email_id: "x", local_date: "2026-11-03" }, BRANDS.base).preheader, "Your spot is saved. Jump back in today.");
   assert(d.text.includes("Good news: your plan saved your spot. Today's session is ready and waiting, and today is a great day to jump back in."));
   assert(d.text.includes("Open today's session: https://romrx.io/app/dashboard/my-protocol"));
-  assert(d.text.includes("Turn off plan day reminders (https://romrx.io/app/unsubscribe?t=k) or all ROMRx emails except account and billing notices (https://romrx.io/app/unsubscribe?t=a)."));
+  assert(d.text.endsWith("Unsubscribe or adjust email settings here (https://romrx.io/app/unsubscribe?t=k)\n" + postal));
+  assertFalse(d.text.includes("t=a") || d.html.includes("t=a"), "no second (all) link");
   assert(d.text.endsWith(postal));
   assertFalse(/Your next check|Want fewer emails|This message was sent to|getting this because/.test(d.text));
   assertFalse(/score|PRS|hip|shoulder|\bjoint\b/i.test(d.subject + d.text));

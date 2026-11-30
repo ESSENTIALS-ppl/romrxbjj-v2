@@ -23,6 +23,7 @@ import {
   reminderHour, RETEST_DAYS, RETEST_GRACE_DAYS, ymdAdd,
 } from "./logic.ts";
 import { BASE_CONFIRM_PAGE, updatesBlocked } from "../_shared/updates_optout.ts";
+import { footerHtml, footerText } from "./footer.ts";
 
 export type CatchupKind = "retest_overdue" | "long_lapsed";
 export const CATCHUP_KINDS: readonly CatchupKind[] = ["retest_overdue", "long_lapsed"]; // order = priority
@@ -171,9 +172,7 @@ export const CATCHUP_COPY: Readonly<Record<CatchupKind, { subject: string; previ
     signoff: ["We're glad you're here.", "The ROMRx team"],
   },
 };
-export const CATCHUP_UNSUB_LABEL = "Unsubscribe"; // updates-only token (shared contract); reminders keep going
-export const CATCHUP_MANAGE_LABEL = "Manage reminders";
-export const CATCHUP_LEGAL = "romrx.io/legal";
+// Footer: footer.ts (one link "Unsubscribe or adjust email settings here" with the updates-only token for now, then the postal line).
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const linkify = (s: string) => esc(s).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#008080;">${u}</a>`);
@@ -182,8 +181,7 @@ const linkify = (s: string) => esc(s).replace(/https:\/\/[^\s<]+/g, (u) => `<a h
 export function buildCatchupEmail(d: Pick<CatchupDue, "kind" | "first_name">, links: { unsubUrl: string; oneClick: string }, postalLine: string) {
   const c = CATCHUP_COPY[d.kind];
   const hello = `Hi ${d.first_name},`;
-  const footerLine = `${CATCHUP_UNSUB_LABEL} (${links.unsubUrl}) · ${CATCHUP_MANAGE_LABEL} (${CATCHUP_SETTINGS_URL}) · ${CATCHUP_LEGAL}`;
-  const text = [hello, "", ...c.body.flatMap((l) => [l, ""]), ...c.signoff, "", footerLine, postalLine].join("\n");
+  const text = [hello, "", ...c.body.flatMap((l) => [l, ""]), ...c.signoff, "", ...footerText(links.unsubUrl, postalLine)].join("\n");
   const P = (s: string) => `    <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${s}</p>`;
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f8fcfc;font-family:Inter,system-ui,sans-serif;">
@@ -193,7 +191,7 @@ export function buildCatchupEmail(d: Pick<CatchupDue, "kind" | "first_name">, li
   <div style="background:#fff;border-radius:12px;border:1px solid #cde0e0;padding:32px;">
 ${[P(esc(hello)), ...c.body.map((l) => P(linkify(l))), P(c.signoff.map(esc).join("<br />"))].join("\n")}
   </div>
-  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;line-height:1.6;"><a href="${esc(links.unsubUrl)}" style="color:#008080;">${CATCHUP_UNSUB_LABEL}</a> · <a href="${CATCHUP_SETTINGS_URL}" style="color:#008080;">${CATCHUP_MANAGE_LABEL}</a> · <a href="https://romrx.io/legal" style="color:#008080;">${CATCHUP_LEGAL}</a><br />${esc(postalLine)}</p>
+  ${footerHtml(links.unsubUrl, postalLine)}
 </div></body></html>`;
   return {
     subject: c.subject, preview: c.preview, html, text,
