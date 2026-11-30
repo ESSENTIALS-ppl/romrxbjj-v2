@@ -31,21 +31,21 @@ insert into vault.decrypted_secrets values ('cron_webhook_secret', 'x'||repeat('
 // fixtures: n -> uuid with given prefix
 const u = (p) => `${p}-0000-4000-8000-000000000000`
 const rows = [
-  ['aaaaaaa1', 'real1@gmail.test', {}, false, null],            // eligible
-  ['aaaaaaa2', 'real2@gmail.test', {}, false, null],            // eligible
-  ['aaaaaaa3', 'out@gmail.test', {}, true, null],               // marketing opt-out
+  ['aaaaaaa1', 'user@example.com', {}, false, null],            // eligible
+  ['aaaaaaa2', 'user@example.com', {}, false, null],            // eligible
+  ['aaaaaaa3', 'user@example.com', {}, true, null],               // marketing opt-out
   ['aaaaaaa4', '', {}, false, null],                            // no email
   ['aaaaaaa5', null, {}, false, null],                          // null email
-  ['aaaaaaa6', 'jim+romrx-t1@romrx.io', {test_fixture:'true'}, false, null], // test
-  ['aaaaaaa7', 'fixture@gmail.test', {test_fixture:'true'}, false, null],    // test_fixture flag only
-  ['aaaaaaa8', 'staff@gmail.test', {}, false, 'internal'],      // internal list
-  ['7c71e421', 'p1@gmail.test', {}, false, null],
-  ['076ce453', 'p2@gmail.test', {}, false, null],
-  ['ebfe4f3d', 'p3@gmail.test', {}, false, null],
-  ['aaaaaaa9', 'del1@gmail.test', {}, false, 'adr'],            // deletion request (new log)
-  ['aaaaaab1', 'del2@gmail.test', {}, false, 'fb'],             // deletion request (feedback)
-  ['aaaaaab2', 'deleted@gmail.test', {}, false, 'authdel'],     // auth deleted_at
-  ['aaaaaab3', 'upd@gmail.test', {}, false, 'updates'],         // updates opt-out (set after migration)
+  ['aaaaaaa6', 'user@example.com', {test_fixture:'true'}, false, null], // test fixture (address-pattern half of is_test_account is the live function, not re-tested here: committed files carry only allowed addresses)
+  ['aaaaaaa7', 'user@example.com', {test_fixture:'true'}, false, null],    // test_fixture flag only
+  ['aaaaaaa8', 'user@example.com', {}, false, 'internal'],      // internal list
+  ['7c71e421', 'user@example.com', {}, false, null],
+  ['076ce453', 'user@example.com', {}, false, null],
+  ['ebfe4f3d', 'user@example.com', {}, false, null],
+  ['aaaaaaa9', 'user@example.com', {}, false, 'adr'],            // deletion request (new log)
+  ['aaaaaab1', 'user@example.com', {}, false, 'fb'],             // deletion request (feedback)
+  ['aaaaaab2', 'user@example.com', {}, false, 'authdel'],     // auth deleted_at
+  ['aaaaaab3', 'user@example.com', {}, false, 'updates'],         // updates opt-out (set after migration)
 ]
 for (const [p, e, am, mo, tag] of rows) {
   await db.query(`insert into auth.users (id,email,raw_app_meta_data,deleted_at) values ($1,$2,$3,$4)`, [u(p), e, JSON.stringify(am), tag==='authdel' ? new Date().toISOString() : null])
