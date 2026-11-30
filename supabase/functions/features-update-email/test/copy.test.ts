@@ -1,19 +1,19 @@
-// Grant rewrite v3 (sha256 dffeb8a1...) word for word (Grant, Nov 30 2026 3:48 PM ET). No network.
+// Grant rewrite v5 (sha256 13dc6186...) word for word (Jim via Grant, Nov 30 2026 4:09 PM ET). No network.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { buildEmail, COPY, COPY_SOURCE, VARIANTS } from "../source/email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { updatesLinks } from "../_shared/updates_optout.ts";
 import { type Deps, handle, SEND_CONFIRM, type Recipient } from "../source/handler.ts";
 
-const MD = new URL("../copy/features-update-email-grant-v3.md", import.meta.url);
+const MD = new URL("../copy/features-update-email-grant-v5.md", import.meta.url);
 const hex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-Deno.test("the committed Grant v3 file is the exact file (sha256 dffeb8a1...)", async () => {
+Deno.test("the committed Grant v5 file is the exact file (sha256 13dc6186...)", async () => {
   assertEquals(await hex(await Deno.readFile(MD)), COPY_SOURCE.sha256);
-  assertEquals(COPY_SOURCE.sha256, "dffeb8a1784bf4e37fd27b20c57c5d9040e3f2d52fa92c5fbf0f561e25ab4934");
+  assertEquals(COPY_SOURCE.sha256, "13dc61860bd916d576382c355e0ddc3ed3b6dd169ff739497c7e724b7751d967");
 });
 
-Deno.test("copy_grant_v3.ts equals the .md word for word (subject, preview, 3 bodies, footer)", async () => {
+Deno.test("copy_grant_v5.ts equals the .md word for word (subject, preview, 3 bodies, footer)", async () => {
   const s = await Deno.readTextFile(MD);
   assertEquals(COPY.subject, s.match(/^Subject \(all\): (.+)$/m)![1]);
   assertEquals(COPY.preview, s.match(/^Preview \(all\): (.+)$/m)![1]);
@@ -60,12 +60,12 @@ Deno.test("handler: picks the variant per person, reports counts by variant, ski
   assertEquals(dry.by_variant, { U1: 1, U2: 1, U3: 1 }); assertEquals(dry.skipped, { no_variant: 2 }); assertEquals(dry.blockers, ["no_send_body"]);
   const r = await (await handle(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ send: SEND_CONFIRM }) }), d)).json();
   assertEquals(r.results, { sent: 3, already: 0, failed: 0 });
-  assertStringIncludes(sent[0].text, "We've been busy!"); assertStringIncludes(sent[1].text, "charged to your card on March 1, 2027 and every year after until you cancel."); assertStringIncludes(sent[2].text, "Your free assessment gave you your results.");
+  assertStringIncludes(sent[0].text, "We've been busy!"); assertStringIncludes(sent[1].text, "Then $60, billed annually starting March 1, 2027, until you cancel."); assertStringIncludes(sent[2].text, "Your free assessment gave you your results.");
 });
 
 Deno.test("Grant 3:44 and 3:48 PM ET fixes are in, word for word", () => {
   const PH = "- Phone notifications: plan day and retest nudges, right on your phone. On iPhone, add ROMRx to your home screen first.";
-  const LIVE = "ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year after until you cancel.";
+  const LIVE = "ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60, billed annually starting March 1, 2027, until you cancel.";
   const CANCEL = " Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.";
   const CTA = "Turn on plan day emails: https://romrx.io/app/dashboard/settings";
   for (const v of ["U1", "U2"] as const) { assertStringIncludes(COPY.bodies[v], PH); assertStringIncludes(COPY.bodies[v], CTA); assert(!COPY.bodies[v].includes("https://romrx.io/app\n") && !/romrx\.io\/app(\s|$)/.test(COPY.bodies[v]), v); }
@@ -86,4 +86,22 @@ Deno.test("3:48 PM ET footer: identical in U1/U2/U3, whole phrase is the updates
   });
   assertEquals(new Set(foots).size, 1);
   assertStringIncludes(foots[0], `<a href="https://romrx.io/app/unsubscribe?t=${TOKEN}" style="color:#008080;">Unsubscribe or adjust email settings here</a><br />${POSTAL_LINE}</p>`);
+});
+
+Deno.test("Jim 4:09 PM ET: U2 and U3 price lines word for word in text and HTML; U1 has no price line; no 'every year after'", () => {
+  const U2 = "ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60, billed annually starting March 1, 2027, until you cancel. Cancel online anytime in Settings at https://romrx.io/app/dashboard/settings, or email hello@romrx.io.";
+  const U3 = "You add a card when you unlock ROMRx Base. " + U2;
+  assertStringIncludes(COPY.bodies.U2, `\n\n${U2}\n\n`);
+  assertStringIncludes(COPY.bodies.U3, `\n\n${U3}\n\n`);
+  assert(!COPY.bodies.U1.includes("$60") && !COPY.bodies.U1.includes("billed"));
+  for (const v of ["U2", "U3"] as const) {
+    const b = buildEmail(v, "Alex", updatesLinks(TOKEN), POSTAL_LINE);
+    assertStringIncludes(b.text, v === "U2" ? U2 : U3);
+    const plain = b.html.replace(/<[^>]+>/g, "").replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+    assertStringIncludes(plain, v === "U2" ? U2 : U3);
+  }
+  for (const v of VARIANTS) {
+    const b = buildEmail(v, "Alex", updatesLinks(TOKEN), POSTAL_LINE);
+    assert(!/every year after|a year, charged/i.test(COPY.bodies[v] + b.text + b.html), v);
+  }
 });
