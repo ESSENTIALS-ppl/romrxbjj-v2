@@ -1,6 +1,6 @@
 // features-update-email tests (Nov 30 2026). No network: every dependency is a fake.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { type Deps, EMAIL_ID, handle, MAX_RECIPIENTS, type Recipient, SEND_CONFIRM, UNSUB_SCOPE } from "../source/handler.ts";
+import { type Deps, EMAIL_ID, handle, EXCLUDED_USER_IDS, MAX_RECIPIENTS, type Recipient, SEND_CONFIRM, UNSUB_SCOPE } from "../source/handler.ts";
 import { COPY_READY } from "../source/email.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { verifyUnsubToken } from "../_shared/unsub_token.ts";
@@ -120,4 +120,16 @@ Deno.test("first name: from full_name, else 'there' (never the address)", async 
   const { d, sent } = deps([rec(1, { full_name: null })]);
   await handle(post({ send: SEND_CONFIRM }), d);
   assertStringIncludes((sent[0] as { text: string }).text, "Hi there,");
+});
+
+Deno.test("Grant 4:19 PM ET: the unflagged smoke-test account is skipped by full id (and only that id)", async () => {
+  assertEquals([...EXCLUDED_USER_IDS], ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd"]);
+  const smoke = { ...rec(1), user_id: "e60cdb1c-c0e2-4e0d-809e-adcafe6facfd" };
+  const upper = { ...rec(2), user_id: "E60CDB1C-C0E2-4E0D-809E-ADCAFE6FACFD" };
+  const near = { ...rec(3), user_id: "e60cdb1c-0000-4000-8000-000000000000" };
+  const { d, sent } = deps([smoke, upper, near]);
+  const r = await (await handle(post({ send: SEND_CONFIRM }), d)).json();
+  assertEquals(r.skipped, { test_account: 2 });
+  assertEquals(r.results, { sent: 1, already: 0, failed: 0 });
+  assertEquals(sent.length, 1);
 });

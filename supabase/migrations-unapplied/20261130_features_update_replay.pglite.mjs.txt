@@ -29,7 +29,7 @@ grant all on public.profiles to anon, authenticated, service_role;
 insert into vault.decrypted_secrets values ('cron_webhook_secret', 'x'||repeat('y',40));
 `)
 // fixtures: n -> uuid with given prefix
-const u = (p) => `${p}-0000-4000-8000-000000000000`
+const u = (p) => p.length === 36 ? p : `${p}-0000-4000-8000-000000000000`
 const rows = [
   ['aaaaaaa1', 'user@example.com', {}, false, null],            // eligible
   ['aaaaaaa2', 'user@example.com', {}, false, null],            // eligible
@@ -42,6 +42,7 @@ const rows = [
   ['7c71e421', 'user@example.com', {}, false, null],
   ['076ce453', 'user@example.com', {}, false, null],
   ['ebfe4f3d', 'user@example.com', {}, false, null],
+  ['e60cdb1c-c0e2-4e0d-809e-adcafe6facfd', 'user@example.com', {}, false, null], // smoke-test account excluded by full id
   ['aaaaaaa9', 'user@example.com', {}, false, 'adr'],            // deletion request (new log)
   ['aaaaaab1', 'user@example.com', {}, false, 'fb'],             // deletion request (feedback)
   ['aaaaaab2', 'user@example.com', {}, false, 'authdel'],     // auth deleted_at

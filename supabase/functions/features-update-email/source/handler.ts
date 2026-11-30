@@ -15,6 +15,8 @@ export const MAX_RECIPIENTS = 100;
 export const SEND_GAP_MS = 600; // stay under Resend's default 2 requests per second
 /** Known test or fixture accounts, matched by id prefix (also excluded by the SQL filter). */
 export const TEST_ID_PREFIXES = ["7c71e421", "076ce453", "ebfe4f3d"] as const;
+/** Smoke-test accounts with no test flag on the row, excluded by full id (Grant 4:19 PM ET). Also in the SQL filter. */
+export const EXCLUDED_USER_IDS = ["e60cdb1c-c0e2-4e0d-809e-adcafe6facfd"] as const;
 
 export interface Recipient { user_id: string; email: string | null; full_name: string | null; marketing_opt_out: boolean | null; updates_opt_out: boolean | null;
   /** U1 legacy free, U2 Base with a card, U3 never unlocked Base (SQL); anything else is skipped (no_variant). */
@@ -48,6 +50,7 @@ export async function screen(r: Recipient, d: Pick<Deps, "isTest" | "deletionReq
   if (!email || !EMAIL_RE.test(email)) return "no_email";
   if (updatesBlocked(r)) return r.marketing_opt_out === true ? "marketing_opt_out" : "updates_opt_out";
   if (TEST_ID_PREFIXES.some((p) => r.user_id.toLowerCase().startsWith(p))) return "test_account";
+  if ((EXCLUDED_USER_IDS as readonly string[]).includes(r.user_id.toLowerCase())) return "test_account";
   if (await d.isTest(email)) return "test_account";
   if (await d.deletionRequested(r.user_id)) return "deletion_requested";
   if (!isVariant(r.variant)) return "no_variant";
