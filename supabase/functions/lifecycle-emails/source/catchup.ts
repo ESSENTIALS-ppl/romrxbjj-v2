@@ -1,7 +1,7 @@
 // B: one-time catch-up emails (Jim 2026-11-30 3:09 PM ET: "Yes to a and b but I need to see the email drafts before any go out").
 // BUILD ONLY, not deployed. Each kind has its own send switch, OFF unless exactly "on":
 //   RETEST_OVERDUE_SEND (C1, kind retest_overdue)   LONG_LAPSED_SEND (C2, kind long_lapsed)
-// Both also need the function's master switch LIFECYCLE_EMAILS_SEND. Words: Kai v4 (kai-catchup-emails-v4.md, sha256 b2a16b00...), word for word.
+// Both also need the function's master switch LIFECYCLE_EMAILS_SEND. Words: Grant rewrites v1 (grant-rewrites-v1.md, sha256 ef8908f8...), word for word.
 // Rules (pure, no I/O):
 //  - C1 retest_overdue: last FULL assessment is 49 or more days old (the live retest owns days 42-48), and the user never had
 //    lc-retest-<that assessment id> and never had any retest_overdue email. Gate = the live retest opt-in (Check reminders on
@@ -141,39 +141,38 @@ export function planCatchups(now: Date, cands: CatchupCandidate[], opts: { all: 
   return { due, skipped };
 }
 
-// ---- Copy: Kai v4 word for word (/workspace/research/auto-emails/kai-catchup-emails-v4.md, sha256 b2a16b008b836dab43b3bb40cbb550e04b0f991fed15c48b096c3245a9bbc78f).
-// NOT SENT. Jim must see all four reminder emails before any goes out.
+// ---- Copy: Grant rewrites v1 (/workspace/research/auto-emails/grant-rewrites-v1.md, sha256 ef8908f8707e0384af99c9a35565d81d6fd25406a7234d0b07388df26b34f244,
+// EMAIL 3 = C1, EMAIL 4 = C2), word for word. Replaces Kai v4 (Jim 3:39 PM ET: no settings lines in the body, brief footer, upbeat).
+// NOT SENT. Jim must approve each email before any goes out.
 export const CATCHUP_FROM = { from: "ROMRx <hello@romrx.io>", replyTo: "hello@romrx.io" } as const;
 export const CATCHUP_SETTINGS_URL = "https://romrx.io/app/dashboard/settings";
 export const CATCHUP_CONFIRM_PAGE = BASE_CONFIRM_PAGE; // shared contract: https://romrx.io/app/unsubscribe
-export const CATCHUP_COPY: Readonly<Record<CatchupKind, { subject: string; preview: string; body: readonly string[] }>> = {
+/** body: paragraphs (blank line between); signoff: two lines with no blank between. */
+export const CATCHUP_COPY: Readonly<Record<CatchupKind, { subject: string; preview: string; body: readonly string[]; signoff: readonly string[] }>> = {
   retest_overdue: {
     subject: "Your 6-week retest is due",
-    preview: "A retest keeps your plan and My Body current.",
+    preview: "Time to see how far you've come.",
     body: [
-      "Your last full ROMRx assessment was more than 6 weeks ago, so your retest is due. Retests are every 6 weeks.",
-      "A retest now keeps your plan and My Body current, so you can see what changed in each area next to where you started.",
-      "No need to finish in one go. The assessment saves as you go, and you can finish on any device within 48 hours.",
+      "It's been more than 6 weeks since your last ROMRx assessment, which means it's retest time.",
+      "This is the fun part. You get to see what changed in each area, right next to where you started.",
+      "No need to do it all at once. Your retest saves as you go, and you can finish on any device within 48 hours.",
       "Start your retest: https://romrx.io/app",
-      "You can change your reminder time in Settings: https://romrx.io/app/dashboard/settings",
-      "The ROMRx team",
     ],
+    signoff: ["Let's see what you've got.", "The ROMRx team"],
   },
   long_lapsed: {
     subject: "Your ROMRx session is ready when you are",
-    preview: "Pick Quick, Standard or Full and jump back in.",
+    preview: "Quick, Standard or Full. You pick.",
     body: [
-      "Your ROMRx plan is still there, right where you left it.",
-      "The easiest way back is today's session. Pick Quick, Standard or Full, whatever fits your day, and the follow-along player walks you through it with a timer.",
+      "Your ROMRx plan is right where you left it.",
+      "Short on time or ready for more? Pick Quick, Standard or Full, hit play, and follow along with the timer. That's it.",
       "Do today's session: https://romrx.io/app",
-      "You can change your reminder time in Settings: https://romrx.io/app/dashboard/settings",
-      "The ROMRx team",
     ],
+    signoff: ["We're glad you're here.", "The ROMRx team"],
   },
 };
-export const CATCHUP_WHY = "You're getting this because reminders are on in your ROMRx settings.";
-export const CATCHUP_UNSUB_LABEL = "Unsubscribe from update emails";
-export const CATCHUP_MANAGE_LABEL = "Manage reminders in Settings";
+export const CATCHUP_UNSUB_LABEL = "Unsubscribe"; // updates-only token (shared contract); reminders keep going
+export const CATCHUP_MANAGE_LABEL = "Manage reminders";
 export const CATCHUP_LEGAL = "romrx.io/legal";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -183,25 +182,18 @@ const linkify = (s: string) => esc(s).replace(/https:\/\/[^\s<]+/g, (u) => `<a h
 export function buildCatchupEmail(d: Pick<CatchupDue, "kind" | "first_name">, links: { unsubUrl: string; oneClick: string }, postalLine: string) {
   const c = CATCHUP_COPY[d.kind];
   const hello = `Hi ${d.first_name},`;
-  const footer = [CATCHUP_WHY, `${CATCHUP_UNSUB_LABEL}: ${links.unsubUrl}`, `${CATCHUP_MANAGE_LABEL}: ${CATCHUP_SETTINGS_URL}`, CATCHUP_LEGAL, postalLine];
-  const text = [hello, "", ...c.body.flatMap((l, i) => i === 0 ? [l] : ["", l]), "", "---", ...footer].join("\n");
+  const footerLine = `${CATCHUP_UNSUB_LABEL} (${links.unsubUrl}) · ${CATCHUP_MANAGE_LABEL} (${CATCHUP_SETTINGS_URL}) · ${CATCHUP_LEGAL}`;
+  const text = [hello, "", ...c.body.flatMap((l) => [l, ""]), ...c.signoff, "", footerLine, postalLine].join("\n");
   const P = (s: string) => `    <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${s}</p>`;
-  const F = (s: string) => `<p style="font-size:11px;color:#5a7070;text-align:center;margin:4px 0;">${s}</p>`;
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f8fcfc;font-family:Inter,system-ui,sans-serif;">
 <div style="display:none;max-height:0;overflow:hidden;">${esc(c.preview)}</div>
 <div style="max-width:600px;margin:0 auto;padding:32px 24px;">
   <div style="margin-bottom:24px;"><span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#1a2e2e;">ROMRx</span></div>
   <div style="background:#fff;border-radius:12px;border:1px solid #cde0e0;padding:32px;">
-${[P(esc(hello)), ...c.body.map((l) => P(linkify(l)))].join("\n")}
+${[P(esc(hello)), ...c.body.map((l) => P(linkify(l))), P(c.signoff.map(esc).join("<br />"))].join("\n")}
   </div>
-  <div style="margin-top:20px;">
-  ${F(esc(CATCHUP_WHY))}
-  ${F(`<a href="${esc(links.unsubUrl)}" style="color:#008080;">${esc(CATCHUP_UNSUB_LABEL)}</a>`)}
-  ${F(`<a href="${CATCHUP_SETTINGS_URL}" style="color:#008080;">${esc(CATCHUP_MANAGE_LABEL)}</a>`)}
-  ${F(`<a href="https://romrx.io/legal" style="color:#008080;">${CATCHUP_LEGAL}</a>`)}
-  ${F(esc(postalLine))}
-  </div>
+  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;line-height:1.6;"><a href="${esc(links.unsubUrl)}" style="color:#008080;">${CATCHUP_UNSUB_LABEL}</a> · <a href="${CATCHUP_SETTINGS_URL}" style="color:#008080;">${CATCHUP_MANAGE_LABEL}</a> · <a href="https://romrx.io/legal" style="color:#008080;">${CATCHUP_LEGAL}</a><br />${esc(postalLine)}</p>
 </div></body></html>`;
   return {
     subject: c.subject, preview: c.preview, html, text,

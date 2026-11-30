@@ -192,7 +192,7 @@ Deno.test("send: switch on sends once with the updates-only token, ROMRx sender,
   assertEquals([s.from, s.subject], ["ROMRx <hello@romrx.io>", "Your 6-week retest is due"]);
   const head = decodeURIComponent(/\?t=([^&>]+)/.exec(s.headers["List-Unsubscribe"])![1]);
   assertEquals(await verifyUnsubToken(SECRET, head), { userId: U, scope: "updates" });
-  const foot = decodeURIComponent(/Unsubscribe from update emails: https:\/\/romrx\.io\/app\/unsubscribe\?t=(\S+)/.exec(s.text)![1]);
+  const foot = decodeURIComponent(/Unsubscribe \(https:\/\/romrx\.io\/app\/unsubscribe\?t=([^)\s]+)\)/.exec(s.text)![1]);
   assertEquals((await verifyUnsubToken(SECRET, foot))?.scope, "updates");
   assertFalse(s.text.includes("Turn off all ROMRx emails"), "no all-off link: the opt-out never kills reminders");
 });
@@ -210,41 +210,49 @@ Deno.test("handler: live kinds are unchanged by the catch-ups (same results keys
   assertEquals([Object.keys(only.results), Object.keys(only.catchup)], [["protocol"], []]);
 });
 
-// ---------- copy: Kai v4 word for word ----------
+// ---------- copy: Grant rewrites v1 (ef8908f8) word for word ----------
+const FOOT = `Unsubscribe (https://romrx.io/app/unsubscribe?t={token}) · Manage reminders (https://romrx.io/app/dashboard/settings) · romrx.io/legal
+ROMRx LLC, 6605 Longshore Street, Suite 240, Dublin, OH 43017-2774`;
 const EXPECT_C1 = `Hi Alex,
 
-Your last full ROMRx assessment was more than 6 weeks ago, so your retest is due. Retests are every 6 weeks.
+It's been more than 6 weeks since your last ROMRx assessment, which means it's retest time.
 
-A retest now keeps your plan and My Body current, so you can see what changed in each area next to where you started.
+This is the fun part. You get to see what changed in each area, right next to where you started.
 
-No need to finish in one go. The assessment saves as you go, and you can finish on any device within 48 hours.
+No need to do it all at once. Your retest saves as you go, and you can finish on any device within 48 hours.
 
 Start your retest: https://romrx.io/app
 
-You can change your reminder time in Settings: https://romrx.io/app/dashboard/settings
-
+Let's see what you've got.
 The ROMRx team
 
----
-You're getting this because reminders are on in your ROMRx settings.
-Unsubscribe from update emails: https://romrx.io/app/unsubscribe?t={token}
-Manage reminders in Settings: https://romrx.io/app/dashboard/settings
-romrx.io/legal
-ROMRx LLC, 6605 Longshore Street, Suite 240, Dublin, OH 43017-2774`;
-Deno.test("copy: C1 renders Kai v4 word for word with the shared POSTAL_LINE", () => {
-  const e = buildCatchupEmail({ kind: "retest_overdue", first_name: "Alex" }, { unsubUrl: "https://romrx.io/app/unsubscribe?t={token}", oneClick: "x" }, POSTAL_LINE);
-  assertEquals([e.subject, e.preview], ["Your 6-week retest is due", "A retest keeps your plan and My Body current."]);
-  assertEquals(e.text, EXPECT_C1);
+${FOOT}`;
+const EXPECT_C2 = `Hi Alex,
+
+Your ROMRx plan is right where you left it.
+
+Short on time or ready for more? Pick Quick, Standard or Full, hit play, and follow along with the timer. That's it.
+
+Do today's session: https://romrx.io/app
+
+We're glad you're here.
+The ROMRx team
+
+${FOOT}`;
+const tokLinks = { unsubUrl: "https://romrx.io/app/unsubscribe?t={token}", oneClick: "x" };
+Deno.test("copy: C1 and C2 render Grant rewrites v1 word for word with the shared POSTAL_LINE", () => {
+  const c1 = buildCatchupEmail({ kind: "retest_overdue", first_name: "Alex" }, tokLinks, POSTAL_LINE);
+  assertEquals([c1.subject, c1.preview, c1.text], ["Your 6-week retest is due", "Time to see how far you've come.", EXPECT_C1]);
+  const c2 = buildCatchupEmail({ kind: "long_lapsed", first_name: "Alex" }, tokLinks, POSTAL_LINE);
+  assertEquals([c2.subject, c2.preview, c2.text], ["Your ROMRx session is ready when you are", "Quick, Standard or Full. You pick.", EXPECT_C2]);
 });
-Deno.test("copy: C2 subject, preview and body; both: no 'coach', no em dash, no price, no aging words", () => {
-  const e = buildCatchupEmail({ kind: "long_lapsed", first_name: "Alex" }, { unsubUrl: "https://romrx.io/app/unsubscribe?t={token}", oneClick: "x" }, POSTAL_LINE);
-  assertEquals([e.subject, e.preview], ["Your ROMRx session is ready when you are", "Pick Quick, Standard or Full and jump back in."]);
-  assert(e.text.startsWith("Hi Alex,\n\nYour ROMRx plan is still there, right where you left it.\n\nThe easiest way back is today's session."));
+Deno.test("copy: both catch-ups: no settings line in the body, no 'coach', no em dash, no price, no aging words; footer has unsubscribe + postal", () => {
   for (const k of CATCHUP_KINDS) {
     const t = buildCatchupEmail({ kind: k, first_name: "Alex" }, { unsubUrl: "u", oneClick: "x" }, POSTAL_LINE);
     const all = `${t.subject} ${t.preview} ${t.text} ${t.html}`;
-    for (const bad of [/coach/i, /\u2014/, /\$\d/, /\b(aging|ageing|older|younger|age)\b/i]) assertFalse(bad.test(all), `${k} ${bad}`);
-    assert(t.html.includes(POSTAL_LINE) && t.text.includes(POSTAL_LINE));
+    for (const bad of [/coach/i, /\u2014/, /\$\d/, /\b(aging|ageing|older|younger|age)\b/i, /Want fewer emails|change your reminder time/i]) assertFalse(bad.test(all), `${k} ${bad}`);
+    assert(t.html.includes(POSTAL_LINE) && t.text.endsWith(POSTAL_LINE));
+    assert(t.html.includes('<a href="u" style="color:#008080;">Unsubscribe</a>'));
     assertEquals(t.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
   }
   assertEquals(Object.keys(CATCHUP_COPY), [...CATCHUP_KINDS]);
@@ -274,4 +282,44 @@ Deno.test("shared contract: lifecycle-emails bundles byte-identical unsub_token.
   assertEquals([UPDATES_OPT_OUT_TABLE, UPDATES_OPT_OUT_COLUMN, UPDATES_SCOPE], ["users", "updates_opt_out", "updates"]);
   const idx = await Deno.readTextFile(new URL("../source/index.ts", import.meta.url));
   assert(idx.includes("sb.from(UPDATES_OPT_OUT_TABLE).select(UPDATES_OPT_OUT_COLUMN)"));
+});
+
+// ---------- v15 lapsed (Grant rewrites v1 EMAIL 2), every brand; footer links map to the lapsed and all tokens ----------
+const EXPECT_LAPSED = (site: string, unsub: string) => `Hi Alex,
+
+Good news: your plan saved your spot. Today's session is ready and waiting, and today is a great day to jump back in.
+
+Open today's session: ${site}/dashboard/my-protocol
+
+We're cheering you on.
+The ROMRx team
+
+Turn off plan day reminders (${unsub}?t={lapsed-token}) or all ROMRx emails except account and billing notices (${unsub}?t={all-token}).
+ROMRx LLC, 6605 Longshore Street, Suite 240, Dublin, OH 43017-2774`;
+Deno.test("v15 lapsed: word for word for base; bjj and bodybuilding use their own site links; preview and subject", () => {
+  const sites: Record<string, [string, string]> = {
+    base: ["https://romrx.io/app", "https://romrx.io/app/unsubscribe"], bjj: ["https://romrxbjj.com", "https://romrxbjj.com/unsubscribe"],
+    bodybuilding: ["https://romrxbodybuilding.com", "https://romrxbodybuilding.com/unsubscribe"],
+  };
+  for (const [key, [site, unsub]] of Object.entries(sites)) {
+    const d = { kind: "lapsed" as Kind, user_id: U, email: "user@example.com", first_name: "Alex", active_sport: key === "base" ? "general" : key, email_id: "x", local_date: "2026-12-01", next_check_line: "Your retest is ready now." };
+    const e = buildEmail(d, BRANDS[key], { offKind: `${unsub}?t={lapsed-token}`, offAll: `${unsub}?t={all-token}`, oneClick: "O" }, POSTAL_LINE);
+    assertEquals(e.subject, "Your ROMRx plan is still here");
+    assert(e.html.includes(">Your spot is saved. Jump back in today.</div>"), key);
+    assertEquals(e.text, EXPECT_LAPSED(site, unsub), key);
+    assertFalse(/Want fewer emails|Settings|sent to|Your retest is ready now/.test(e.text), `${key}: no settings, sent-to or next-check line`);
+    assert(e.html.includes(POSTAL_LINE));
+  }
+});
+Deno.test("v15 lapsed through the handler: first footer link = lapsed-scope token, second = all token, header = lapsed one-click", async () => {
+  const c = cand({ latest_assessment: { id: "a1", assessed_at: "2026-11-01T15:00:00Z" }, last_sign_in_at: null, last_app_event_at: "2026-11-17T12:00:00Z", session_dates: [] });
+  const x = deps(MASTER, [c]);
+  const b = await post(x.d, "?kind=lapsed");
+  assertEquals(b.results.lapsed.sent, 1);
+  const s = x.log.sends[0];
+  const m = /Turn off plan day reminders \(https:\/\/romrx\.io\/app\/unsubscribe\?t=([^)]+)\) or all ROMRx emails except account and billing notices \(https:\/\/romrx\.io\/app\/unsubscribe\?t=([^)]+)\)\./.exec(s.text)!;
+  assertEquals(await verifyUnsubToken(SECRET, decodeURIComponent(m[1])), { userId: U, scope: "lapsed" });
+  assertEquals(await verifyUnsubToken(SECRET, decodeURIComponent(m[2])), { userId: U, scope: "all" });
+  const head = decodeURIComponent(/\?t=([^&>]+)/.exec(s.headers["List-Unsubscribe"])![1]);
+  assertEquals((await verifyUnsubToken(SECRET, head))?.scope, "lapsed");
 });

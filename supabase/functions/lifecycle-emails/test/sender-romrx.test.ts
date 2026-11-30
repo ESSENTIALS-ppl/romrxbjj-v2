@@ -65,7 +65,8 @@ for (const kind of KINDS) {
       const t = decodeURIComponent(/\?t=([^&>]+)/.exec(lu)![1]);
       assertEquals(await verifyUnsubToken(SECRET, t), { userId: U1, scope: kind });
       // HTML footer contact link (brand.replyTo) shows the same address, as in Stacy's words
-      assert(s.html.includes('href="mailto:hello@romrx.io"'), "footer mailto");
+      // v15 lapsed (Grant rewrites v1): one short footer with no contact line; Reply-To above still answers to the address.
+      if (kind !== "lapsed") assert(s.html.includes('href="mailto:hello@romrx.io"'), "footer mailto");
       assertEquals(/romrxbjj\.com|romrxbodybuilding\.com/.test(s.text + s.html), false, "no sport-pack domain in a Base email");
     });
   }

@@ -114,20 +114,11 @@ export function copyFor(d: Due, brand?: Brand): CopySpec {
     };
   }
   if (d.kind === "lapsed") {
-    const settings = brand ? `${brand.appBase}${brand.settingsPath}` : "/dashboard/settings";
+    // v15: buildEmail renders lapsed with buildLapsedV15 (Grant rewrites v1). This spec mirrors its words for callers of copyFor.
+    void brand;
     return {
-      subject: "Your ROMRx plan is still here",
-      preheader: "Pick up where you left off.",
-      lines: [
-        "We haven't seen you in a couple of weeks. Your plan is saved and ready.",
-        "You can start again with today's session.",
-        ...(d.next_check_line ? [d.next_check_line] : []),
-      ],
-      button: "Open today's session", path: "/dashboard/my-protocol",
-      why: "You're getting this because Plan day reminders is on in your ROMRx settings.",
-      off: "Turn off plan day reminders",
-      afterButton: [`Want fewer emails? Change your reminders in Settings: ${settings}`],
-      sentTo: true,
+      subject: LAPSED_V15.subject, preheader: LAPSED_V15.preheader, lines: [...LAPSED_V15.lines],
+      button: LAPSED_V15.button, path: LAPSED_V15.path, why: "", off: LAPSED_V15.offKindLabel, sentTo: false,
     };
   }
   const c = COPY[d.kind as StaticKind];
@@ -135,7 +126,43 @@ export function copyFor(d: Due, brand?: Brand): CopySpec {
 }
 
 export interface Built { subject: string; html: string; text: string; headers: Record<string, string>; }
+
+/** v15 lapsed email (Grant rewrites v1, /workspace/research/auto-emails/grant-rewrites-v1.md sha256 ef8908f8..., EMAIL 2), word for word.
+ *  No settings line, no next-check line, one short footer: the lapsed-scope link (Plan day reminders) and the all link, then the postal line.
+ *  Links use the brand's own site (base romrx.io/app, bjj romrxbjj.com, bodybuilding romrxbodybuilding.com). NOT SENT until Jim approves. */
+export const LAPSED_V15 = {
+  subject: "Your ROMRx plan is still here",
+  preheader: "Your spot is saved. Jump back in today.",
+  lines: ["Good news: your plan saved your spot. Today's session is ready and waiting, and today is a great day to jump back in."],
+  button: "Open today's session", path: "/dashboard/my-protocol",
+  signoff: ["We're cheering you on.", "The ROMRx team"],
+  offKindLabel: "Turn off plan day reminders", offAllLabel: "all ROMRx emails except account and billing notices",
+} as const;
+export function buildLapsedV15(d: Due, brand: Brand, links: { offKind: string; offAll: string; oneClick: string }, postalLine: string): Built {
+  const c = LAPSED_V15;
+  const open = `${brand.appBase}${c.path}`;
+  const hello = `Hi ${d.first_name},`;
+  const P = (h: string) => `    <p style="font-size:14px;color:#1a2e2e;line-height:1.7;margin:0 0 12px;">${h}</p>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#f8fcfc;font-family:Inter,system-ui,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;">${esc(c.preheader)}</div>
+<div style="max-width:600px;margin:0 auto;padding:32px 24px;">
+  <div style="margin-bottom:24px;"><span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#1a2e2e;">${esc(brand.name)}</span></div>
+  <div style="background:#fff;border-radius:12px;border:1px solid #cde0e0;padding:32px;">
+${P(esc(hello))}
+${c.lines.map((l) => P(esc(l))).join("\n")}
+    <a href="${esc(open)}" style="display:inline-block;background:#1a2e2e;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:13px;font-weight:600;margin:8px 0 16px;">${esc(c.button)}</a>
+${P(c.signoff.map(esc).join("<br />"))}
+  </div>
+  <p style="font-size:11px;color:#5a7070;text-align:center;margin-top:20px;line-height:1.6;"><a href="${esc(links.offKind)}" style="color:#008080;">${esc(c.offKindLabel)}</a> or <a href="${esc(links.offAll)}" style="color:#008080;">${esc(c.offAllLabel)}</a>.<br />${esc(postalLine)}</p>
+</div></body></html>`;
+  const text = [hello, "", ...c.lines, "", `${c.button}: ${open}`, "", ...c.signoff, "",
+    `${c.offKindLabel} (${links.offKind}) or ${c.offAllLabel} (${links.offAll}).`, postalLine].join("\n");
+  return { subject: c.subject, html, text, headers: { "List-Unsubscribe": `<${links.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
+}
+
 export function buildEmail(d: Due, brand: Brand, links: { offKind: string; offAll: string; oneClick: string }, postalLine: string): Built {
+  if (d.kind === "lapsed") return buildLapsedV15(d, brand, links, postalLine); // v15 words (Grant rewrites v1, EMAIL 2)
   const c = copyFor(d, brand);
   const open = `${brand.appBase}${c.path}`;
   const hello = `Hi ${esc(d.first_name)},`;

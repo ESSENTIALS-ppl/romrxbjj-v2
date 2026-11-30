@@ -285,26 +285,22 @@ Deno.test("P1-16 lapsed: 14 local days quiet, skipped when day-14 check would al
   const unmarked = cand({ pref: { protocol_opt_in_at: null, email_reminders: true }, latest_assessment: { id: "a-l", assessed_at: "2026-09-01T15:00:00Z" }, session_dates: ["2026-10-18"] });
   assertEquals(planKind("lapsed", day14, [unmarked], canaryAll).due.length, 0);
 });
-Deno.test("P1-16 Stacy final words: exact subject and lines, no scores or em dash", () => {
+Deno.test("P1-16 lapsed v15 words (Grant rewrites v1, replaces Stacy P1-16 words): subject, preview, no settings/next-check/sent-to lines, no scores or em dash", () => {
   const links = { offKind: "https://romrx.io/app/unsubscribe?t=k", offAll: "https://romrx.io/app/unsubscribe?t=a", oneClick: "https://example.com/unsub" };
   const postal = "ROMRx LLC, 6605 Longshore Street, Suite 240, Dublin, OH 43017-2774";
   const d = buildEmail(
-    { kind: "lapsed", user_id: U1, email: "alex@example.com", first_name: "Alex", active_sport: "general", email_id: "lc-lapsed-x", local_date: "2026-11-03", next_check_line: "Your next check: Monday, December 28" },
+    { kind: "lapsed", user_id: U1, email: "user@example.com", first_name: "Alex", active_sport: "general", email_id: "lc-lapsed-x", local_date: "2026-11-03", next_check_line: "Your next check: Monday, December 28" },
     BRANDS.base, links, postal,
   );
   assertEquals(d.subject, "Your ROMRx plan is still here");
-  assertEquals(copyFor({ kind: "lapsed", user_id: U1, email: "alex@example.com", first_name: "Alex", active_sport: "general", email_id: "x", local_date: "2026-11-03" }, BRANDS.base).preheader, "Pick up where you left off.");
-  assert(d.text.includes("We haven't seen you in a couple of weeks. Your plan is saved and ready."));
-  assert(d.text.includes("You can start again with today's session."));
-  assert(d.text.includes("Your next check: Monday, December 28"));
+  assertEquals(copyFor({ kind: "lapsed", user_id: U1, email: "user@example.com", first_name: "Alex", active_sport: "general", email_id: "x", local_date: "2026-11-03" }, BRANDS.base).preheader, "Your spot is saved. Jump back in today.");
+  assert(d.text.includes("Good news: your plan saved your spot. Today's session is ready and waiting, and today is a great day to jump back in."));
   assert(d.text.includes("Open today's session: https://romrx.io/app/dashboard/my-protocol"));
-  assert(d.text.includes("You're getting this because Plan day reminders is on in your ROMRx settings."));
-  assert(d.text.includes("Want fewer emails? Change your reminders in Settings: https://romrx.io/app/dashboard/settings"));
-  assert(d.text.includes("This message was sent to alex@example.com."));
-  assert(d.text.includes("hello@romrx.io"));
+  assert(d.text.includes("Turn off plan day reminders (https://romrx.io/app/unsubscribe?t=k) or all ROMRx emails except account and billing notices (https://romrx.io/app/unsubscribe?t=a)."));
+  assert(d.text.endsWith(postal));
+  assertFalse(/Your next check|Want fewer emails|This message was sent to|getting this because/.test(d.text));
   assertFalse(/score|PRS|hip|shoulder|\bjoint\b/i.test(d.subject + d.text));
   assertFalse(d.text.includes("\u2014"));
-  assertFalse(/sessions this week|days to next check/i.test(d.text));
   assertEquals(BRANDS.base.from, "ROMRx <hello@romrx.io>");
 });
 Deno.test("P1-16 lapsed: protocol opt-in only, no plan skipped, recent sign-in is not quiet", () => {
@@ -409,8 +405,10 @@ Deno.test("W1: digest and lapsed give the same next-check answer on days 1, 8, 2
     const digestLine = digestText.split("\n").find((l) => l.startsWith("Your next check") || l.startsWith("Your check is overdue")) ?? null;
     const lapsedLine = lapsedText.split("\n").find((l) => l.startsWith("Your next check") || l.startsWith("Your retest")) ?? null;
     assertEquals(digestLine, label, today);
-    assertEquals(lapsedLine, lapsed, today);
-    if (lapsed === null) { assertFalse(/\n[ \t]*\n[ \t]*\n/.test(lapsedText), today); assert(lapsedText.includes("You can start again with today's session."), today); }
+    // v15 (Grant rewrites v1): the lapsed email no longer carries a next-check line; lapsedNextLine still computes it (unused by the body).
+    void lapsed;
+    assertEquals(lapsedLine, null, today);
+    assertFalse(/\n[ \t]*\n[ \t]*\n/.test(lapsedText), today);
   }
   // Fail-soft: no table/row, or next_check_at cleared, omits the line in both emails.
   assertEquals(nextCheck(null, "2026-11-02", tz), null);
