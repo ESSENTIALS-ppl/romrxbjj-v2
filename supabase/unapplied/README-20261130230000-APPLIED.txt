@@ -1,0 +1,1 @@
+-- Applied to cqzvqzwwevnflinxgnpp as 20261202234749_base_exercise_directions (MCP apply_migration). Body lives at supabase/migrations/20261202234749_base_exercise_directions.sql. Revert: supabase/reverts/20261202234749_base_exercise_directions.revert.sql.
