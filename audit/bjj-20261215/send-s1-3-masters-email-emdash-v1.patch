@@ -1,0 +1,11 @@
+--- a/functions/send-s1-3-masters-email/index.ts	2026-12-15 18:40:53.462833530 -0500
++++ b/functions/send-s1-3-masters-email/index.ts	2026-12-15 18:40:53.474833404 -0500
+@@ -126,7 +126,7 @@
+                 <tr>
+                   <td style="background-color:#fffbf0;border:1px solid #f0e0a0;padding:20px 24px;border-radius:6px;">
+                     <p style="font-size:15px;color:#444444;line-height:1.7;margin:0 0 10px 0;font-style:italic;">&ldquo;I spent two years trying to fix my guard retention. Turns out my hip ER was 11&deg; below threshold. Two weeks of the right protocol and I was hitting sweeps I&rsquo;d never landed.&rdquo;</p>
+-                    <p style="font-size:13px;color:#888888;margin:0;">— ROMRxBJJ user</p>
++                    <p style="font-size:13px;color:#888888;margin:0;">ROMRxBJJ user</p>
+                   </td>
+                 </tr>
+               </table>
