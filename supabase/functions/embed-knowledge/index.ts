@@ -1,6 +1,8 @@
 // ============================================================
 // ROMRx embed-knowledge — Supabase Edge Function
 // Sprint 2: require x-romrx-cron-secret or Authorization Bearer matching ROMRX_CRON_SECRET/CRON_SECRET
+// Auth v23: ALSO accept x-cron-secret equal to Vault cron_webhook_secret (what public.cron_call_edge sends),
+//   checked by RPC public.verify_webhook_secret (secret never leaves the DB). Env-secret path unchanged.
 // Embeds rombot_knowledge rows that lack an embedding
 // Uses OpenAI text-embedding-ada-002 (1536-d; prior lock)
 // Optional JSON body: { "sport": "general" } — only embed that sport's null rows
@@ -11,6 +13,24 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const OPENAI_KEY = Deno.env.get("romrx_openai_key") ?? "";
+
+// Vault cron_webhook_secret caller check (same pattern as send-conversion-drip / send-renewal-reminders / send-whats-new).
+// pg_cron/pg_net caller: public.cron_call_edge('embed-knowledge') sends header x-cron-secret = vault value.
+// The value is compared inside Postgres (verify_webhook_secret, service_role only); the function never reads or logs it.
+async function vaultCronOk(req: Request): Promise<boolean> {
+  const got = (req.headers.get("x-cron-secret") ?? "").trim();
+  if (got.length < 32) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_webhook_secret`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_name: "cron_webhook_secret", p_candidate: got }),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch (_e) {
+    return false;
+  }
+}
 
 async function getEmbedding(text: string): Promise<number[] | null> {
   try {
@@ -35,7 +55,8 @@ Deno.serve(async (req: Request) => {
   const auth = req.headers.get("authorization") ?? "";
   const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
   const provided = headerSecret || bearer;
-  if (!expected || !provided || provided !== expected) {
+  const envOk = !!expected && !!provided && provided === expected;
+  if (!envOk && !(await vaultCronOk(req))) {
     return new Response(JSON.stringify({ error: "unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },

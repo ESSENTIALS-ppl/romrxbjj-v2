@@ -1,0 +1,11 @@
+--- a/functions/submit-assessment/index.ts	2026-12-14 23:23:37.940547215 -0500
++++ b/functions/submit-assessment/index.ts	2026-12-14 23:23:37.952547142 -0500
+@@ -91,7 +91,7 @@
+     protocol: "Personalized Readiness Profile&trade;",
+     subject: "You just did what most people never do",
+     lede: "You finished your assessment. Your Personalized Readiness Profile&trade; is live. That already puts you ahead of most people who guess about their mobility.",
+-    what: "Here&rsquo;s what you have now: scores for your joints, your Top 3 Priority Joints, and a clear picture of what to work on for longevity, self-care, and usable mobility.",
++    what: "Here&rsquo;s what you have now: scores for your joints, your stiffest, most uneven joints, the ones that need the most work, and a clear picture of what to work on for longevity, self-care, and usable mobility.",
+     live: "Open your dashboard to see your Personalized Readiness Profile and your next step.",
+     good: "Proud of you for taking the first real step. If anything looks confusing, reply. I read every email.",
+     cta: "&rarr; See My Personalized Readiness Profile",
