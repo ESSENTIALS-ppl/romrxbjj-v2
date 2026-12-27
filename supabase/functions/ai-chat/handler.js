@@ -622,12 +622,12 @@ NEVER use GREEN, YELLOW or RED, Caution, Mobility first, AT RISK to ELITE, or an
   const colors = `GREEN means your range of motion lines up with what the ${unit} needs. YELLOW means it is close, so train with awareness. RED means it is below what the ${unit} needs today, so build mobility first.`;
   const readiness = bb
     ? ""
-    : `\nThe Position Readiness Score uses AT RISK to ELITE. AT RISK means your measured range is well below the target for these positions. ELITE means you are at or above the targets. Neither is a medical finding, and neither predicts injury.`;
+    : `\nThe Position Readiness Score and overall joint scores use the Base bands: Needs focus, Building, Steady. Needs focus means your measured range is below the target for these positions. Steady means you are at or above the targets. Neither is a medical finding, and neither predicts injury.`;
   return `## Labels in this app (use only these)
-${bb ? "Use GREEN, YELLOW and RED for lifts." : "Use GREEN, YELLOW and RED for techniques, and AT RISK to ELITE for the Position Readiness Score."}
+${bb ? "Use GREEN, YELLOW and RED for lifts." : "Use GREEN, YELLOW and RED for techniques, and the Base bands Needs focus, Building, Steady for the Position Readiness Score."}
 ${colors}${readiness}
 Readiness colors compare your range of motion to what a ${unit} needs. They are not medical clearance and do not say whether a move is safe for you.
-NEVER use the words Needs focus, Building, Steady, or Mobility Bands in this app. Those belong to ROMRx Base. If asked what the bands or levels mean, explain only the labels above. If asked about Base bands, say they are in the ROMRx Base app.
+Use Needs focus, Building, Steady only for the Position Readiness Score and overall joint scores. NEVER use ELITE, AT RISK to ELITE, Caution, or Mobility first as a label in this app. If asked what the bands or levels mean, explain only the labels above.
 `;
 }
 
@@ -685,7 +685,7 @@ Priority joints to improve: ${h?.map((e) => R(e)).join(", ") ?? "No assessment y
 ## Your measurements (this athlete's own numbers; OK to share with them)
 ${formatMeasurements(scoredOnly(n.joint_scores), n.rom_total)}
 
-## ${String(l).toLowerCase() === "bodybuilding" ? "Ready (Green) lifts: your range lines up with what the lift needs" : "GREEN techniques - ready to train now"}
+## ${String(l).toLowerCase() === "bodybuilding" ? "Ready (Green) lifts: your range lines up with what the lift needs" : "GREEN techniques: your results line up with what the technique needs"}
 ${f}
 
 ## ${String(l).toLowerCase() === "bodybuilding" ? "Developing (Yellow) lifts: train with awareness" : "YELLOW techniques - train with awareness"}
