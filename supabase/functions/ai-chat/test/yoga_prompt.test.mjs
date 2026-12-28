@@ -42,7 +42,7 @@ assert.match(p, /Name: Maya/);
 assert.match(p, /hip flexion: left 72 deg, right 70 deg/);
 assert.match(p, /ankle mobility: left 10 cm, right 9 cm/);
 assert.match(p, /Straight-Leg Raise/);
-assert.match(p, /target 70 deg/);
+assert.match(p, /Base target is 70 deg/);
 assert.match(p, /"Not rated"/);
 assert.match(p, /24-hour Zone Fuel/);
 assert.match(p, /Custom Zone Sweat/);
@@ -54,13 +54,28 @@ assert.doesNotMatch(p, /Harris|Mifflin|TDEE|8 glasses/i);
 assert.doesNotMatch(p, /\u2014/, "no em dash");
 const leak = p.match(BANNED);
 assert.equal(leak, null, `banned word in yoga prompt: ${leak && leak[0]}`);
-// Open Jim decisions are not hardcoded: no pose label set is named.
-assert.doesNotMatch(p, /Ready \(Green\)|Developing \(Yellow\)|At Risk \(Red\)|\bUnrated\b/);
+// Jim Decision 1 (locked Dec 28, 2026): +Yoga calmer labels, exactly these four.
+for (const label of ['"Meets reference"', '"Close"', '"Below reference"', '"Not rated"']) {
+  assert.ok(p.includes(label), 'missing yoga label ' + label);
+}
+// Disallowed label sets never appear in the yoga prompt.
+assert.doesNotMatch(p, /\bReady\b|\bDeveloping\b|\bAt Risk\b/);
+assert.doesNotMatch(p, /\bIn range\b|\bBelow range\b/i);
+assert.doesNotMatch(p, /\bUnrated\b/);
+// Jim Decision 2: one overall label per pose from primary measured joints; skipped primary joint is Not rated.
+assert.match(p, /1 overall label, based on the pose's primary measured joints/);
+assert.match(p, /skipped in the Base assessment, the pose is "Not rated" and never "Meets reference"/);
+// Jim Decision 3: six advanced straight-leg poses may use up to 90 deg Straight-Leg Raise.
+assert.match(p, /up to 90 deg/);
+for (const pose of ['Extended Hand-to-Big-Toe', 'Full Splits', 'Heron', 'Revolved Hand-to-Big-Toe', 'Full Boat', 'Staff']) {
+  assert.ok(p.includes(pose), 'missing advanced pose ' + pose);
+}
 
 const empty = h.CYoga({});
 assert.match(empty, /Name: there/);
 assert.match(empty, /No measurements on file yet/);
 assert.equal(empty.match(BANNED), null);
+assert.doesNotMatch(empty, /\bReady\b|\bDeveloping\b|\bAt Risk\b|\bIn range\b|\bBelow range\b|\bUnrated\b/i);
 
 // 3. Routing in source: yoga never goes through CSport, coach roster, or general knowledge rows.
 assert.match(raw, /h = m === "yoga" \? CYoga\(ctx\) : C\(ctx, m\);/);

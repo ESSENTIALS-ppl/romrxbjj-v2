@@ -777,9 +777,18 @@ ${yogaMeasurements(n?.joint_scores)}
 
 ## How ROMRx +Yoga works
 - ROMRx +Yoga uses the 10 joints measured in the ROMRx Base assessment. It never runs a separate assessment.
-- A pose that asks for a joint ROMRx Base does not measure is shown in grey as "Not rated". That is intentional, not a missing result.
-- Hip flexion is always the Straight-Leg Raise, knee kept straight, 60 to 80 deg, target 70 deg. Never describe hip flexion as a bent-knee or knee-to-chest test.
+- A pose whose primary movement ROMRx Base does not measure is shown in grey as "Not rated". That is intentional, not a missing result.
+- Each pose card shows 1 overall label, based on the pose's primary measured joints. If a primary measured joint was skipped in the Base assessment, the pose is "Not rated" and never "Meets reference".
+- Hip flexion is always the Straight-Leg Raise, knee kept straight. The ROMRx Base target is 70 deg. Never describe hip flexion as a bent-knee or knee-to-chest test.
+- Six advanced straight-leg poses use a deeper Straight-Leg Raise pose reference, up to 90 deg, instead of the 70 deg Base target: Extended Hand-to-Big-Toe, Full Splits, Heron, Revolved Hand-to-Big-Toe, Full Boat, and Staff. Full Splits and Revolved Hand-to-Big-Toe stay "Not rated" because another primary movement in them is not measured by ROMRx Base.
 - Pose colors compare this person's range of motion with what a pose asks of the body. They describe range, nothing more.
+
+## Pose labels (use only these)
+- "Meets reference": the measured range meets the pose reference.
+- "Close": the measured range is close to the pose reference.
+- "Below reference": the measured range is below the pose reference today.
+- "Not rated": the pose is shown in grey, either because its primary movement is not measured by ROMRx Base, or because a primary measured joint was skipped.
+- Use only the four labels above for poses in ROMRx +Yoga. Do not use any other label set.
 - ROMRx +Yoga is its own product, separate from ROMRx Base. Never describe a bundle, a combined plan, or a "Pro" tier.
 
 ## Food and water
