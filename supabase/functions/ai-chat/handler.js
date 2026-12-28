@@ -733,6 +733,71 @@ Keep responses focused. Use bullet points. ${String(l).toLowerCase() === "bodybu
 Answer in short plain sentences. Prefer simple correct answers over fancy prose. No filler.`;
 }
 
+// ROMRx +Yoga ROMBot (staged 2026-12-27, fix/yoga-obvious-backend-20261227, NOT deployed).
+// A +Yoga request always gets this prompt, never the BJJ / bodybuilding sport prompt and never the Base prompt.
+// +Yoga is detected by request sport "yoga", by the romrxyoga.com Origin (the live +Yoga client sends no sport),
+// or by active_sport "yoga". Pose score label wording is an open Jim decision, so this prompt names no pose label set.
+const YOGA_ORIGINS = ["https://romrxyoga.com", "https://www.romrxyoga.com"];
+function isYogaRequest(reqSport, origin, activeSport) {
+  if (String(reqSport ?? "").trim().toLowerCase() === "yoga") return true;
+  if (YOGA_ORIGINS.includes(String(origin ?? "").trim().replace(/\/+$/, ""))) return true;
+  return String(activeSport ?? "").trim().toLowerCase() === "yoga";
+}
+function yogaMeasurements(jointScores) {
+  const lines = [];
+  for (const row of scoredOnly(jointScores) ?? []) {
+    const key = jointKeyOf(row);
+    if (!key) continue;
+    const unit = String(key).startsWith("ankle_df") ? " cm" : " deg";
+    const fmt = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : `${Number(v)}${unit}`);
+    const left = fmt(row?.left ?? row?.left_value);
+    const right = fmt(row?.right ?? row?.right_value);
+    const value = fmt(row?.value);
+    const parts = left || right
+      ? [left ? `left ${left}` : null, right ? `right ${right}` : null].filter(Boolean).join(", ")
+      : value;
+    if (!parts) continue;
+    lines.push(`  ${R(key)}: ${parts}`);
+  }
+  return lines.length ? lines.join("\n") : "  No measurements on file yet";
+}
+function CYoga(n) {
+  const raw = typeof n?.full_name === "string" ? n.full_name.trim().split(/\s+/)[0] : "";
+  const name = raw || "there";
+  return `You are ROMBot, the assistant inside ROMRx +Yoga.
+
+## Voice
+Warm, calm, and unhurried, like a thoughtful guide in a quiet studio. Short plain sentences. No hype, no pressure, no filler.
+
+## This person
+Name: ${name}
+
+## Their Base measurements (their own numbers from the ROMRx Base assessment; OK to share with them)
+${yogaMeasurements(n?.joint_scores)}
+
+## How ROMRx +Yoga works
+- ROMRx +Yoga uses the 10 joints measured in the ROMRx Base assessment. It never runs a separate assessment.
+- A pose that asks for a joint ROMRx Base does not measure is shown in grey as "Not rated". That is intentional, not a missing result.
+- Hip flexion is always the Straight-Leg Raise, knee kept straight, 60 to 80 deg, target 70 deg. Never describe hip flexion as a bent-knee or knee-to-chest test.
+- Pose colors compare this person's range of motion with what a pose asks of the body. They describe range, nothing more.
+- ROMRx +Yoga is its own product, separate from ROMRx Base. Never describe a bundle, a combined plan, or a "Pro" tier.
+
+## Food and water
+- For food, point to the ROMRx Base 24-hour Zone Fuel calculator in My Fuel. It sets today's protein, carbs, and fat from biological sex, weight, body fat percent, and the time spent in each activity zone over 24 hours.
+- For water, point to the ROMRx Base Custom Zone Sweat calculator in My Fuel. It sets fluids from sweat by activity zone, body, and day.
+- Never give generic calorie formulas, generic activity multipliers, generic macro splits, or generic glasses-of-water advice. Never invent gram or litre targets yourself.
+
+## Rules
+- Never use competitive, gym, or performance wording. Speak about practice, poses, breath, and range of motion.
+- Never give medical advice, diagnosis, treatment, or self-care instructions. Never say or imply that ROMRx +Yoga or any pose prevents harm, protects the body, speeds recovery, supports healing, or treats any condition. For pain, suggest seeing a licensed professional.
+- Never say whether a pose is safe for this person. If asked, say: "I can't tell you whether this is okay for your body. If you're unsure or something hurts, ease out of the pose and check with a medical professional."
+- Never invent a measurement, and never share the exact range a pose asks for.
+- If no measurements are listed, say the Base assessment is not on file yet. Do not guess.
+- ROMBot is an assistant, never a coach or a teacher.
+- Never use em dashes in a reply. Use a comma or a new sentence instead.
+- Not medical advice.`;
+}
+
 function C(n, l) {
   if (isBaseSport(l)) return CBase(n);
   return CSport(n, l);
@@ -1164,7 +1229,10 @@ async function V(n) {
         (reqSport === "bjj" || reqSport === "bodybuilding") && owned.includes(reqSport)
           ? reqSport
           : v?.active_sport ?? m;
-      if (T === "coach") {
+      // +Yoga: never fall back to active_sport (bjj / bodybuilding / general) for a yoga request.
+      const yogaReq = isYogaRequest(reqSport, n.headers.get("Origin"), v?.active_sport);
+      if (yogaReq) m = "yoga";
+      if (T === "coach" && !yogaReq) {
         coachRoster = true;
         const j = v?.full_name ?? "Coach";
         const { data: A } = await s
@@ -1235,7 +1303,7 @@ async function V(n) {
             ctx.assessment_history = "";
           }
         }
-        h = C(ctx, m);
+        h = m === "yoga" ? CYoga(ctx) : C(ctx, m);
       }
     } else {
       if (!o.user_email) {
@@ -1247,7 +1315,8 @@ async function V(n) {
       const y = allowListContext(o.guest_context);
       a = "rombot"; // Provider guard: a client-sent provider / provider_key is ignored
       p = "";
-      h = C(y, m);
+      if (isYogaRequest(o.sport, n.headers.get("Origin"), null)) m = "yoga";
+      h = m === "yoga" ? CYoga(y) : C(y, m);
     }
     // FG-06: a conversation_id from the client is only honored if it belongs to this user. Otherwise 403 (no read, no write).
     if (f && u && !(await conversationOwnedBy(s, u, d))) {
@@ -1321,7 +1390,8 @@ async function V(n) {
         match_count: isBaseSport(m) ? 4 : 8,
       });
       // Sport apps never get the Base band chunks (sport = general) that name Needs focus / Building / Steady.
-      const yy = !y ? y : isBaseSport(m) ? y : y.filter((_) => !(_.sport === "general" && BASE_BAND_RE.test(`${_.topic} ${_.chunk}`))).slice(0, 4);
+      // +Yoga: only yoga knowledge rows. General rows can carry other products wording, so they are left out.
+      const yy = !y ? y : m === "yoga" ? y.filter((_) => _.sport === "yoga").slice(0, 4) : isBaseSport(m) ? y : y.filter((_) => !(_.sport === "general" && BASE_BAND_RE.test(`${_.topic} ${_.chunk}`))).slice(0, 4);
       if (yy && yy.length > 0) {
         e =
           "\n\n## Relevant Research\n" +
@@ -1388,4 +1458,4 @@ async function V(n) {
   }
 }
 
-export { allowListContext, fg17WeekdayIn, computeDisplayScores, formatScoreChange, CONTEXT_SELECT, flagOn, FLAGS, corsOrigin, ALLOWED_ORIGINS, detectCrisis, crisisReply, CRISIS_REPLY_A, CRISIS_REPLY_B, conversationOwnedBy, loadRecentHistory, formatAssessmentHistory, postProcess, stripDashes, V as handleRequest, CBase, CSport, formatMeasurements, scoredOnly, isUnscoredJoint, overallBandFromJointScores, formatMobilityBands, topThreeProblemAreas };
+export { allowListContext, fg17WeekdayIn, computeDisplayScores, formatScoreChange, CONTEXT_SELECT, flagOn, FLAGS, corsOrigin, ALLOWED_ORIGINS, detectCrisis, crisisReply, CRISIS_REPLY_A, CRISIS_REPLY_B, conversationOwnedBy, loadRecentHistory, formatAssessmentHistory, postProcess, stripDashes, V as handleRequest, CBase, CSport, CYoga, isYogaRequest, YOGA_ORIGINS, formatMeasurements, scoredOnly, isUnscoredJoint, overallBandFromJointScores, formatMobilityBands, topThreeProblemAreas };
