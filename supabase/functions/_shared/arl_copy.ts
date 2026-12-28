@@ -19,6 +19,7 @@ export function inFreePeriod(nowMs: number = Date.now()): boolean {
 export const SPORT_PACK_NAMES: Record<string, string> = {
   bjj: "ROMRx+BJJ",
   bodybuilding: "ROMRx +Bodybuilding",
+  yoga: "ROMRx +Yoga", // staged 2026-12-27, not deployed
 };
 
 export const SUPPORT_EMAIL = "hello@romrx.io";

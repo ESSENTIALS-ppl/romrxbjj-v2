@@ -66,8 +66,23 @@ const BRANDS: Record<string, Brand> = {
     accent: "#1e6fd9",
   },
 };
+// Yoga staged 2026-12-27 (NOT deployed): a yoga sport never falls back to the BJJ brand.
+const BRAND_YOGA: Brand = {
+  name: "ROMRx +Yoga",
+  from: "ROMRx <hello@romrx.io>",
+  replyTo: "hello@romrx.io",
+  login: "https://romrxyoga.com/",
+  dashboard: "https://romrxyoga.com/",
+  accent: "#0047AB",
+};
+const PACK_SPORTS: readonly string[] = ["bjj", "bodybuilding", "yoga"];
+function isPackSport(v: unknown): v is "bjj" | "bodybuilding" | "yoga" {
+  return typeof v === "string" && PACK_SPORTS.includes(v);
+}
 function brandFor(sport?: string | null): Brand {
-  return sport === "bodybuilding" ? BRANDS.bodybuilding : BRANDS.bjj;
+  if (sport === "bodybuilding") return BRANDS.bodybuilding;
+  if (sport === "yoga") return BRAND_YOGA;
+  return BRANDS.bjj;
 }
 
 const BRAND_HQ: Brand = {
@@ -501,7 +516,7 @@ Deno.serve(async (req: Request) => {
       const baseName = baseUser?.full_name ?? (email ? email.split("@")[0] : "there");
       const firstName = String(baseName).split(" ")[0] || "there";
 
-      const pendingSport = (meta.pending_sport === "bjj" || meta.pending_sport === "bodybuilding")
+      const pendingSport = isPackSport(meta.pending_sport)
         ? meta.pending_sport
         : null;
 
@@ -714,7 +729,7 @@ Deno.serve(async (req: Request) => {
       }
 
       // Dual-unlock pending_sport mirrors Base standing
-      const pendingSport = (meta.pending_sport === "bjj" || meta.pending_sport === "bodybuilding")
+      const pendingSport = isPackSport(meta.pending_sport)
         ? meta.pending_sport
         : null;
       if (pendingSport) {
