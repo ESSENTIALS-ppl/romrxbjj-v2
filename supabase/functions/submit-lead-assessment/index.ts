@@ -29,6 +29,7 @@ import { enforceRateLimit } from "../_shared/rate_limit.ts";
 import { logEvent } from "../_shared/events.ts";
 import { BAND_LABEL, jointPercents, mobilityScore, overallBandScore, renderEmail, renderSubject } from "./email.ts";
 import { sanitizeCaptureMethods } from "../_shared/capture_methods.ts";
+import { signUnsubToken } from "../_shared/unsub_token.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -56,7 +57,7 @@ type JointMap = Record<string, number | null | undefined>;
 // email.ts BAND_JOINTS (targets = app JOINT_SCORE_TARGETS / public.compute_joint_scores()).
 const JOINT_TARGETS: Record<string, number> = {
   hip_er_l: 23, hip_er_r: 23, hip_ir_l: 24, hip_ir_r: 24,   // Oct 21 2026 range reset (were 29 / 26); whitelist only, values unused here
-  hip_abd_l: 40, hip_abd_r: 40, hip_flex_l: 120, hip_flex_r: 120,
+  hip_abd_l: 40, hip_abd_r: 40, hip_flex_l: 70, hip_flex_r: 70,
   hip_ext_l: 30, hip_ext_r: 30,
   shoulder_er_l: 85, shoulder_er_r: 85, shoulder_flex_l: 141,   /* shoulder ER Oct 6 8:19 PM: 85 standing goal-post (was 40) */ shoulder_flex_r: 141,   // Oct 21 2026 range reset (was 140)
   ankle_df_l: 6.1, ankle_df_r: 6.1,                                                     // Oct 21 2026 range reset (was 6 cm)
@@ -124,6 +125,35 @@ async function sendEmail(to: string, subject: string, html: string) {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Lead results unsubscribe link (staged 2026-12-16, NOT deployed).
+// Signed links only. If the lead email exactly matches an auth user, the footer gets a signed
+// {PUBLIC_ORIGIN}/app/unsubscribe?t=<token> link for that auth user id, scope "all" (same token as the other senders).
+// If it matches no auth user, or the lookup or signing fails, the footer gets no unsubscribe link.
+// Never builds /app/unsubscribe?email=. Never logs the email.
+type AuthAdminLister = { auth: { admin: { listUsers: (p: { page: number; perPage: number }) => Promise<{ data: { users: Array<{ id: string; email?: string | null; deleted_at?: string | null }> } | null; error: unknown }> } } };
+async function leadUnsubscribeUrl(admin: AuthAdminLister, email: string): Promise<string | null> {
+  try {
+    const want = email.toLowerCase().trim();
+    let userId: string | null = null;
+    const perPage = 1000;
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+      if (error) { console.error("lead unsubscribe: auth lookup failed"); return null; }
+      const users = data?.users ?? [];
+      const hit = users.find((u) => typeof u.email === "string" && u.email.toLowerCase() === want && !u.deleted_at);
+      if (hit) { userId = hit.id; break; }
+      if (users.length === 0) break; // a server page cap below perPage must not end the search early
+    }
+    if (!userId) return null;
+    const token = await signUnsubToken(Deno.env.get("UNSUBSCRIBE_HMAC_SECRET"), userId, "all");
+    if (!token) { console.error("lead unsubscribe: signing unavailable, no unsubscribe link"); return null; }
+    return `${PUBLIC_ORIGIN}/app/unsubscribe?t=${encodeURIComponent(token)}`;
+  } catch (_e) {
+    console.error("lead unsubscribe: lookup error, no unsubscribe link");
+    return null;
+  }
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -218,7 +248,8 @@ Deno.serve(async (req: Request) => {
   }
 
   const subject = renderSubject(score, band);
-  const html = renderEmail(score, band, unlockToken, email, PUBLIC_ORIGIN);
+  const unsubscribeUrl = await leadUnsubscribeUrl(admin, email);
+  const html = renderEmail(score, band, unlockToken, email, PUBLIC_ORIGIN, unsubscribeUrl);
   const mailResult = await sendEmail(email, subject, html);
   if (!mailResult.error && !mailResult.skipped) {
     await logEvent("email_sent", { sport: "general", props: { email_id: "lead_rom_score", stage: "lead_results", source, band: band == null ? null : BAND_LABEL[band] } });

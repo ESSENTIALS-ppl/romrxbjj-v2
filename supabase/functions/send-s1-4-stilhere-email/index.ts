@@ -1,11 +1,33 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { POSTAL_LINE } from "../_shared/email_footer.ts";
+import { signUnsubToken } from "../_shared/unsub_token.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const UNSUBSCRIBE_HMAC_SECRET = Deno.env.get("UNSUBSCRIBE_HMAC_SECRET");
+
+// 2026-09-29 caller auth: only pg_cron (public.cron_call_edge) may trigger sends.
+// x-cron-secret is checked against Vault cron_webhook_secret via RPC
+// public.verify_webhook_secret (service_role only, returns boolean). Fails closed.
+async function cronCallerOk(req: Request): Promise<boolean> {
+  const got = (req.headers.get("x-cron-secret") ?? "").trim();
+  if (got.length < 32) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_webhook_secret`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_name: "cron_webhook_secret", p_candidate: got }),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch (_e) {
+    return false;
+  }
+}
 
 serve(async (_req) => {
+  if (!(await cronCallerOk(_req))) return new Response("forbidden", { status: 403 });
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -16,7 +38,8 @@ serve(async (_req) => {
 
     const { data: users, error: usersError } = await supabase
       .from("users")
-      .select("id, email, full_name, created_at")
+      .select("id, email, full_name, created_at, active_sport")
+      .eq("active_sport", "bjj")
       .gte("created_at", windowStart)
       .lte("created_at", windowEnd);
 
@@ -59,6 +82,9 @@ serve(async (_req) => {
         if (profile?.marketing_opt_out) {
           continue
         }
+      // Signed opt-out link (Dec 16 2026). Fail closed: no signing secret, no email without a working unsubscribe link.
+      const unsubT = await signUnsubToken(UNSUBSCRIBE_HMAC_SECRET, user.id, "all");
+      if (!unsubT) { errors.push({ email, error: "unsubscribe_signing_unavailable" }); continue; }
 
       const htmlBody = `
 <!DOCTYPE html>
@@ -136,7 +162,7 @@ serve(async (_req) => {
           <tr>
             <td style="background-color:#f9f9f9;padding:24px 40px;border-top:1px solid #eeeeee;">
               <p style="font-size:12px;color:#999999;text-align:center;margin:0;line-height:1.6;">
-                ROMRxBJJ &bull; Dublin, Ohio<br />
+                ${POSTAL_LINE}<br />
                 You&rsquo;re receiving this because you created a ROMRxBJJ account.<br />
                 <a href="mailto:jim@romrxbjj.com" style="color:#999999;">jim@romrxbjj.com</a>
               </p>
@@ -149,7 +175,7 @@ serve(async (_req) => {
   </table>
           <tr>
             <td align="center" style="padding:20px 40px 10px;">
-              <p style="font-size:11px;color:#999999;text-align:center;margin:0;line-height:1.6;">This message was sent to ${email}. If you don't want to receive these emails from ROMRxBJJ in the future, please <a href="https://romrxbjj.com/unsubscribe?email=${encodeURIComponent(email)}" style="color:#999999;">unsubscribe</a>.</p>
+              <p style="font-size:11px;color:#999999;text-align:center;margin:0;line-height:1.6;">This message was sent to ${email}. If you don't want to receive these emails from ROMRxBJJ in the future, please <a href="https://romrxbjj.com/unsubscribe?t=${unsubT}" style="color:#999999;">unsubscribe</a>.</p>
             </td>
           </tr>
 </body>
@@ -163,6 +189,7 @@ serve(async (_req) => {
         },
         body: JSON.stringify({
           from: "Jim Scott <jim@romrxbjj.com>",
+          reply_to: "hello@romrx.io",
           to: [email],
           subject: `Still here for you, ${firstName}`,
           html: htmlBody,

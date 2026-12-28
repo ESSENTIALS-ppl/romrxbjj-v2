@@ -1,4 +1,16 @@
-// send-s1-welcome-email v24 (2026-09-24): Base/general duration "about 15 minutes" (locked claim; BJJ/BB already 15).
+// send-s1-welcome-email v27 (2026-10-06, Jim): Base/general P.S. equipment line ONLY (Jim 12:31 PM: only Base ships today):
+//   "P.S. The assessment is free. You'll need your phone, a chair, a wall, a tape measure or ruler, and a little floor space."
+//   BJJ / Bodybuilding P.S. unchanged. Built on the LIVE source (v29 = draft/email-footer-address-20261003: Vault webhook auth + postal footer),
+//   NOT on main c4ffcdc (main still has the pre-Vault v24 auth and no footer; deploying that would 401 the signup trigger).
+// send-s1-welcome-email v26 (2026-10-03, DRAFT, not deployed): footer shows the full postal address (_shared/email_footer.ts)
+//   and an unsubscribe link (signed {base}/unsubscribe?t= link since Dec 16 2026).
+// - v25 (2026-09-29): trigger auth moved off the inline service_role bearer.
+//   The auth.users trigger on_new_user_send_s1_welcome -> public.tg_webhook_send_s1_welcome()
+//   reads a dedicated secret from Supabase Vault (welcome_email_webhook_secret) and sends it as
+//   x-webhook-secret; verified here via RPC public.verify_webhook_secret (service_role only,
+//   boolean result). The legacy service-role bearer paths remain accepted until the legacy
+//   service_role key is disabled (see KEYS-DELETIONDOC-NOTES 2026-09-29).
+// - v24 (2026-09-24): Base/general duration "about 15 minutes" (locked claim; BJJ/BB already 15).
 // - v23 (2026-09-24): Base/general copy says "top three problem areas" (Jim LOCK via Grant).
 //   BJJ / Bodybuilding brands untouched (sport packs keep their own copy).
 // - v22 (2026-09-21): restore full branded HTML from PR #28 + keep email_sends (redeploy after v21 stub).
@@ -14,13 +26,42 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { logEvent } from "../_shared/events.ts";
+import { POSTAL_LINE, unsubscribeUrl } from "../_shared/email_footer.ts";
+import { signUnsubToken } from "../_shared/unsub_token.ts";
 const serve = (h: (req: Request) => Promise<Response>) => Deno.serve(h);
 
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const EMAIL_ID = "s1_1_welcome";
 
+const VAULT_SECRET_NAME = "welcome_email_webhook_secret";
+
+async function webhookSecretOk(got: string): Promise<boolean> {
+  if (!got || !SUPABASE_URL || !SERVICE_ROLE_KEY) return false;
+  try {
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await admin.rpc("verify_webhook_secret", {
+      p_name: VAULT_SECRET_NAME,
+      p_candidate: got,
+    });
+    if (error) {
+      console.error("verify_webhook_secret error:", error.message);
+      return false;
+    }
+    return data === true;
+  } catch (e) {
+    console.error("verify_webhook_secret threw:", String(e));
+    return false;
+  }
+}
+
 async function callerIsTrusted(req: Request): Promise<boolean> {
+  // Preferred (v25+): Vault-backed webhook secret from the DB trigger.
+  const hook = (req.headers.get("x-webhook-secret") ?? "").trim();
+  if (hook) return await webhookSecretOk(hook);
+  // Legacy: service-role bearer (kept until the legacy service_role key is disabled).
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return false;
   const token = auth.slice(7).trim();
@@ -53,8 +94,8 @@ interface Brand {
   brandName: string;
   fromName: string;
   fromEmail: string;
+  replyTo?: string;
   domain: string;
-  city: string;
   accent: string;
   protocol: string;
   markerCount: string;
@@ -75,8 +116,8 @@ const BRANDS: Record<string, Brand> = {
     brandName: "ROMRxBJJ",
     fromName: "Jim Scott",
     fromEmail: "jim@romrxbjj.com",
+    replyTo: "hello@romrx.io",
     domain: "https://romrxbjj.com",
-    city: "Dublin, Ohio",
     accent: "#c8102e",
     protocol: "Position Readiness Protocol&trade;",
     markerCount: "8 key ROM markers",
@@ -92,31 +133,30 @@ const BRANDS: Record<string, Brand> = {
     closeLine: "This is my personal email. If you ever have any questions about ROMRxBJJ or run into any difficulty, please save it. I'd be happy to help however I can.",
   },
   bodybuilding: {
-    brandName: "ROMRxBodybuilding",
+    brandName: "ROMRx +Bodybuilding",
     fromName: "Jim Scott",
     fromEmail: "jim@romrxbodybuilding.com",
+    replyTo: "hello@romrx.io",
     domain: "https://romrxbodybuilding.com",
-    city: "Dublin, Ohio",
     accent: "#1e6fd9",
     protocol: "Range of Motion Readiness Protocol&trade;",
     markerCount: "key ROM markers",
-    contextLine: "which lifts your body is ready to load (and which ranges may be limiting your lifts)",
-    introLine: "Most people who get real results with ROMRxBodybuilding do one thing first: complete the <strong>Range of Motion Readiness Protocol&trade; assessment</strong>.",
-    durationLine: "It takes about 15 minutes. You'll measure key ROM markers, and immediately see which lifts your body is ready to load (and which ranges may be limiting your lifts).",
+    contextLine: "which lifts line up with your current range of motion and which ranges to work on next",
+    introLine: "Most people who get real results with ROMRx +Bodybuilding do one thing first: complete the <strong>Range of Motion Readiness Protocol&trade; assessment</strong>.",
+    durationLine: "It takes about 15 minutes. You'll measure key ROM markers, and ROMRx +Bodybuilding will show you which lifts line up with your current range of motion and which ranges to work on next.",
     baseNote: "This is the diagnostic that changes how you train.",
     ctaLabel: "&rarr; Start My ROM Assessment",
     subject: "Your ROMRx account is ready. Here's your first move.",
     alertTo: "jim@romrx.io",
     psLine: "P.S. The assessment is free. No expensive equipment needed. Just your body and a little floor space.",
     betaLine: "",
-    closeLine: "This is my personal email. If you ever have any questions about ROMRxBodybuilding or run into any difficulty, please save it. I'd be happy to help however I can.",
+    closeLine: "This is my personal email. If you ever have any questions about ROMRx +Bodybuilding or run into any difficulty, please save it. I'd be happy to help however I can.",
   },
   general: {
     brandName: "ROMRx",
-    fromName: "Jim Scott",
-    fromEmail: "jim@romrx.io",
+    fromName: "ROMRx",
+    fromEmail: "hello@romrx.io",
     domain: "https://romrx.io",
-    city: "Dublin, Ohio",
     accent: "#1e6fd9",
     protocol: "Personalized Readiness Profile&trade;",
     markerCount: "key ROM markers",
@@ -127,8 +167,8 @@ const BRANDS: Record<string, Brand> = {
     ctaLabel: "&rarr; Start My Assessment",
     subject: "Your ROMRx account is ready. Here's your first move.",
     alertTo: "jim@romrx.io",
-    psLine: "P.S. The assessment is free. No special gear. Just your phone and a little floor space.",
-    betaLine: "ROMRx Base is free through December 31, 2026. Billing starts January 1, 2027.",
+    psLine: "P.S. The assessment is free. You'll need your phone, a chair, a wall, a tape measure or ruler, and a little floor space.",
+    betaLine: "ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year until you cancel. Cancel online anytime in Settings: https://romrx.io/app/dashboard/settings",
     closeLine: "This is my personal email. Save it. If anything's confusing, reply and I'll help.",
   },
 };
@@ -173,6 +213,15 @@ serve(async (req) => {
     if (!userId) {
       return new Response(JSON.stringify({ error: "No user id found" }), {
         status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // Signed opt-out link (Dec 16 2026). Fail closed before the send claim: no signing secret, no email.
+    const unsubT = await signUnsubToken(Deno.env.get("UNSUBSCRIBE_HMAC_SECRET"), userId, "all");
+    if (!unsubT) {
+      return new Response(JSON.stringify({ error: "unsubscribe_signing_unavailable" }), {
+        status: 500,
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -260,9 +309,10 @@ serve(async (req) => {
           <tr>
             <td style="background-color:#f9f9f9;padding:24px 40px;border-top:1px solid #eeeeee;">
               <p style="font-size:12px;color:#999999;text-align:center;margin:0;line-height:1.6;">
-                ${b.brandName} &bull; ${b.city}<br />
+                ${POSTAL_LINE}<br />
                 You're receiving this because you created a ${b.brandName} account.<br />
-                <a href="mailto:${b.fromEmail}" style="color:#999999;">${b.fromEmail}</a>
+                <a href="mailto:${b.fromEmail}" style="color:#999999;">${b.fromEmail}</a><br />
+                <a href="${unsubscribeUrl(sport === "general" ? `${b.domain}/app` : b.domain, unsubT)}" style="color:#999999;">unsubscribe</a>
               </p>
             </td>
           </tr>
@@ -284,6 +334,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: `${b.fromName} <${b.fromEmail}>`,
         to: [email],
+        reply_to: b.replyTo ?? b.fromEmail,
         subject: b.subject,
         html: htmlBody,
         headers: {

@@ -15,7 +15,7 @@ export function isValidTickTime(t: unknown): t is string {
 
 export function moodEmailAllowed(envFlag: string | undefined, s: MoodSettingsRow | null): boolean {
   return envFlag === "on" && !!s && s.saving_on === true && isValidTickTime(s.opted_in_at) &&
-    s.consent_version === ROMOOD_CONSENT_VERSION;
+    (s.consent_version === ROMOOD_CONSENT_VERSION || s.consent_version === "v3-rombot-20261028");
 }
 
 export function summarizeMood(rows: { energy: number; pleasantness: number }[]): MoodSummary | null {

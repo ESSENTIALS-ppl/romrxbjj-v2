@@ -1,4 +1,4 @@
-// submit-assessment v31 (ROMRx Base audit 2026-09-15)
+// submit-assessment from live v44 plus P1-07 schedule, P1-06 quick re-check, and v4 day 7-14 server guard. BRANCH ONLY, not deployed. Migrations UNAPPLIED.
 // - v31: marketing opt-out now read from public.users (the `profiles` table never existed, so the
 //        opt-out was silently ignored). Removed the v1 BJJ-flavored users upsert (platforms ['bjj'],
 //        subscription_status 'pending' which the check constraint rejects). Logs product_events.
@@ -10,6 +10,7 @@ import { logEvent } from "../_shared/events.ts";
 import { POSTAL_LINE } from "../_shared/email_footer.ts";
 import { sanitizeCaptureMethods } from "../_shared/capture_methods.ts";
 import { buildMoodBlockForUser } from "./mood_block.ts";
+import { nextCheckAfterQuick, parseCheckKind, pickCheckJoints, QUICK_ERRORS, rejectQuickSubmit, rejectQuickWindow, rejectQuickSavedRow, type AssessmentQuickRow, type ScheduleRead, scheduleRow } from "./schedule.ts";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -40,9 +41,9 @@ function greatJobConfig(sport: string) {
   if (key === "bodybuilding") {
     return {
       brandKey: "bodybuilding",
-      brand: "ROMRxBodybuilding",
+      brand: "ROMRx +Bodybuilding",
       from: "Jim Scott <jim@romrxbodybuilding.com>",
-      replyTo: "jim@romrxbodybuilding.com",
+      replyTo: "hello@romrx.io",
       domain: "https://romrxbodybuilding.com",
       unsubDomain: "https://romrxbodybuilding.com",
       accent: "#1e6fd9",
@@ -63,7 +64,7 @@ function greatJobConfig(sport: string) {
       brandKey: "bjj",
       brand: "ROMRxBJJ",
       from: "Jim Scott <jim@romrxbjj.com>",
-      replyTo: "jim@romrxbjj.com",
+      replyTo: "hello@romrx.io",
       domain: "https://romrxbjj.com",
       unsubDomain: "https://romrxbjj.com",
       accent: "#c8102e",
@@ -82,21 +83,21 @@ function greatJobConfig(sport: string) {
   return {
     brandKey: "general",
     brand: "ROMRx",
-    from: "Jim Scott <jim@romrx.io>",
-    replyTo: "jim@romrx.io",
+    from: "ROMRx <hello@romrx.io>",
+    replyTo: "hello@romrx.io",
     domain: "https://romrx.io",
     unsubDomain: "https://romrx.io/app",
     accent: "#0047AB",
     protocol: "Personalized Readiness Profile&trade;",
     subject: "You just did what most people never do",
     lede: "You finished your assessment. Your Personalized Readiness Profile&trade; is live. That already puts you ahead of most people who guess about their mobility.",
-    what: "Here&rsquo;s what you have now: scores for your joints, your Top 3 Priority Joints, and a clear picture of what to work on for longevity, self-care, and usable mobility.",
+    what: "Here&rsquo;s what you have now: scores for your joints, your stiffest, most uneven joints, the ones that need the most work, and a clear picture of what to work on for longevity, self-care, and usable mobility.",
     live: "Open your dashboard to see your Personalized Readiness Profile and your next step.",
     good: "Proud of you for taking the first real step. If anything looks confusing, reply. I read every email.",
     cta: "&rarr; See My Personalized Readiness Profile",
     ctaPath: "/app/dashboard",
     proud: "",
-    betaLine: "ROMRx Base is free through December 31, 2026. Billing starts January 1, 2027.",
+    betaLine: "ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year until you cancel. Cancel online anytime in Settings: https://romrx.io/app/dashboard/settings",
   };
 }
 // moodBlock: averages-and-count HTML from mood_block.ts, or "" (omitted). Never in subject, tags or URLs.
@@ -252,6 +253,33 @@ Deno.serve(async (req) => {
   }
   const hasAny = NUMERIC_FIELDS.some((f) => row[f] !== null);
   if (!hasAny) return json({ error: "At least one ROM measurement is required" }, 400);
+  const checkKind = parseCheckKind(body);
+  if (checkKind === "invalid") return json({ error: "check_kind must be full or quick" }, 400);
+  let sched: ScheduleRead | null = null;
+  try {
+    const { data: sch, error: schErr } = await admin.from("user_mobility_schedule").select("last_assessed_at, next_retest_at, next_check_at, check_joints").eq("user_id", user.id).maybeSingle();
+    if (!schErr && sch) sched = sch as unknown as ScheduleRead;
+  } catch { sched = null; }
+  if (checkKind === "quick") {
+    let userTz: string | null = null;
+    try {
+      const { data: pref } = await admin.from("notification_preferences").select("timezone").eq("user_id", user.id).maybeSingle();
+      if (pref && typeof (pref as { timezone?: unknown }).timezone === "string") userTz = (pref as { timezone: string }).timezone;
+    } catch { /* resolveTz falls back; single DEFAULT_TZ in schedule.ts */ }
+    // Second once-per-cycle check: public.assessments (user_id, check_kind, created_at).
+    // Quick save writes user_id + check_kind='quick'; created_at comes from default now().
+    // Reject if created_at is after user_mobility_schedule.last_assessed_at (last full; not moved on a quick save).
+    let quickRows: AssessmentQuickRow[] = [];
+    try {
+      let q = admin.from("assessments").select("check_kind, created_at").eq("user_id", user.id).eq("check_kind", "quick");
+      if (sched?.last_assessed_at) q = q.gt("created_at", sched.last_assessed_at);
+      const { data: existing, error: existingErr } = await q;
+      if (!existingErr && Array.isArray(existing)) quickRows = existing as AssessmentQuickRow[];
+    } catch { /* check_kind may be unapplied; schedule signal still applies */ }
+    const rejected = rejectQuickWindow(sched, new Date(), userTz) ?? rejectQuickSavedRow(sched?.last_assessed_at, quickRows) ?? rejectQuickSubmit(body, sched?.check_joints, NUMERIC_FIELDS);
+    if (rejected) return json({ error: QUICK_ERRORS[rejected] }, 400);
+    row.check_kind = "quick"; // omit on full submits so insert still works before the unapplied check_kind migration
+  }
   // Optional capture-method marker (Oct 22 2026). Absent or invalid = key not sent, so older clients and
   // rows are unchanged (column stays NULL = unknown). Needs migration 20261022090000 applied first.
   const captureMethods = sanitizeCaptureMethods(body.capture_methods, NUMERIC_FIELDS, row);
@@ -262,8 +290,30 @@ Deno.serve(async (req) => {
     .select("id, assessed_at, sport")
     .single();
   if (error) return json({ error: error.message }, 400);
+  // Schedule upsert is non-blocking so a missing table cannot fail the submit. Migrations UNAPPLIED.
+  try {
+    if (checkKind === "quick") {
+      // Grant rule 2 (9:38 PM ET Nov 15): a saved quick check sets next_check_at = next_retest_at.
+      // Do not move next_retest_at, last_assessment_id, or last_assessed_at.
+      const next = nextCheckAfterQuick(sched);
+      await admin.from("user_mobility_schedule").update({
+        next_check_at: next,
+        updated_at: new Date().toISOString(),
+      }).eq("user_id", user.id);
+    } else {
+      const joints = pickCheckJoints(null, row); // worst_joints is filled later by compute-tiers; use computed worst at submit time
+      await admin.from("user_mobility_schedule").upsert(
+        scheduleRow(user.id, inserted.id as string, inserted.assessed_at as string, new Date().toISOString(), joints),
+      );
+    }
+  } catch (schedErr) {
+    console.error("user_mobility_schedule upsert failed (non-blocking)");
+  }
+  if (checkKind === "quick") {
+    return json({ ok: true, assessment_id: inserted.id, assessed_at: inserted.assessed_at, sport: inserted.sport, check_kind: "quick" }, 200);
+  }
   // Assessment-done (great-job) email is transactional: sent regardless of users.marketing_opt_out.
-  // The opt-out still blocks drips (handled elsewhere).
+  // The opt-out still blocks drips (handled elsewhere). Not sent for a quick re-check.
   try {
     const fullName = (meta.full_name ?? meta.name ?? profile?.full_name ?? "") as string;
     const firstName = fullName.split(" ")[0] || "there";

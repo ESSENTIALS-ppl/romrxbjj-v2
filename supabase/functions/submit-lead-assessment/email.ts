@@ -136,12 +136,20 @@ export function renderSubject(score: number, band: 1 | 2 | 3 | null): string {
 const SRT_CITATION = `Araujo CGS et al. "Sitting-rising test scores predict natural and cardiovascular causes of deaths." European Journal of Preventive Cardiology, June 2025. DOI: 10.1093/eurjpc/zwaf325`;
 const SRT_URL = "https://academic.oup.com/eurjpc/advance-article/doi/10.1093/eurjpc/zwaf325/8163161";
 
+/**
+ * Unsubscribe footer (staged 2026-12-16, lead results email fix, NOT deployed):
+ * - unsubscribeUrl is a signed https://romrx.io/app/unsubscribe?t=<token> link (token names one auth user id, scope "all"),
+ *   built by index.ts only when the lead email matches an auth user. Otherwise it is null and the footer shows no unsubscribe link.
+ * - The old address-only /app/unsubscribe?email= link is never built. _email is kept only so existing callers keep their argument order.
+ */
+
 export function renderEmail(
   score: number,
   band: 1 | 2 | 3 | null,
   unlockToken: string,
-  email: string,
+  _email: string,
   publicOrigin: string,
+  unsubscribeUrl: string | null = null,
 ): string {
   const c = BAND_COPY[band ?? 3];
   const color = band == null ? "#1D4ED8" : c.color;
@@ -172,7 +180,7 @@ export function renderEmail(
     <p style="margin:16px 0 0 0;line-height:1.6;color:#334155;font-size:15px;">This is the start of your Personalized Readiness Protocol for longevity, self-care, and mobility. Unlock your dashboard to see ${unlockWhat}.</p>
     <div style="margin:28px 0;text-align:center;">
       <a href="${unlockUrl}" style="display:inline-block;padding:14px 28px;background:#1D4ED8;color:#fff;text-decoration:none;border-radius:12px;font-weight:700;font-size:15px;">Unlock My Dashboard</a>
-      <div style="font-size:11px;color:#64748B;margin-top:10px;">ROMRx Base is free through December 31, 2026. Billing starts January 1, 2027.</div>
+      <div style="font-size:11px;color:#64748B;margin-top:10px;">ROMRx Base is free until March 1, 2027, our beta launch trial period. Then $60 a year, charged to your card on March 1, 2027 and every year until you cancel. Once you subscribe, you can cancel online anytime in Settings: https://romrx.io/app/dashboard/settings</div>
     </div>
     <hr style="border:none;border-top:1px solid #E2E8F0;margin:24px 0;">
     <div style="font-size:12px;color:#64748B;line-height:1.6;">
@@ -182,6 +190,6 @@ export function renderEmail(
       <a href="${SRT_URL}" style="color:#1D4ED8;">${SRT_CITATION}</a>
     </div>
   </div>
-  <p style="text-align:center;color:#94A3B8;font-size:11px;margin-top:24px;">You received this because you completed a ROMRx assessment. <a href="${publicOrigin}/app/unsubscribe?email=${encodeURIComponent(email)}" style="color:#94A3B8;">Unsubscribe</a>.</p>
+  <p style="text-align:center;color:#94A3B8;font-size:11px;margin-top:24px;">You received this because you completed a ROMRx assessment.${unsubscribeUrl ? ` <a href="${unsubscribeUrl}" style="color:#94A3B8;">Unsubscribe</a>.` : ""}</p>
 </div></body></html>`;
 }

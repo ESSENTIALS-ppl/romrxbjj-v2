@@ -49,7 +49,7 @@ function R(n) {
 }
 
 /**
- * FG-36 (Nov 2 2026, Grant final, target 120 Jim override): the HIP_FLEX_UNSCORED switch is gone. Hip flexion is scored (target 120 per Jim, one config in SQL
+ * Decision 1 SLR lock (Dec 27 2026, target 70 Straight-Leg Raise): the HIP_FLEX_UNSCORED switch is gone. Hip flexion is scored (target 70 per Jim, one config in SQL
  * hip_flex_target()), but only for assessments created after the DB cutover. ROMBot reads stored joint_scores / worst_joints,
  * which for a pre-cutover assessment simply have no hip_flex row, so no filter is needed here: the data is the truth and old
  * results read exactly as before. isUnscoredJoint stays as a no-op so callers and tests keep their shape.
